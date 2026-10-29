@@ -10,8 +10,7 @@
   "environment": "*",
   "entrypoints": {
     "main": ["com.carpentersblocks.fabric.CarpentersBlocksFabric"],
-    "client": ["com.carpentersblocks.fabric.client.CarpentersBlocksFabricClient"],
-    "fabric-gametest": ["com.carpentersblocks.test.CBGameTests"]
+    "client": ["com.carpentersblocks.fabric.client.CarpentersBlocksFabricClient"]
   },
   "mixins": ["carpentersblocks.mixins.json"],
   "depends": {

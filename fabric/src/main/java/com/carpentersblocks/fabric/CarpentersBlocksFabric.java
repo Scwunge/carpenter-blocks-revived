@@ -23,6 +23,7 @@ import com.carpentersblocks.block.coverable.CoverableBlock;
 import com.carpentersblocks.network.EnrichPlantPayload;
 import com.carpentersblocks.network.SlopeSelectPayload;
 import com.carpentersblocks.platform.Platform;
+import com.carpentersblocks.fabric.test.FabricGameTests;
 import com.carpentersblocks.registry.ModContent;
 
 public class CarpentersBlocksFabric implements ModInitializer {
@@ -56,6 +57,7 @@ public class CarpentersBlocksFabric implements ModInitializer {
                 });
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ModContent.TAB_ID,
                 ModContent.buildTab(FabricCreativeModeTab.builder()));
+        FabricGameTests.register();
 
         // Lets fire treat the frames as flammable; how well each one burns follows its covers (FireBlockMixin)
         for (Block block : ModContent.coverableBlocks()) {

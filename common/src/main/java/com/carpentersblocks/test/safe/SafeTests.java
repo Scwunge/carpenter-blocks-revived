@@ -40,7 +40,7 @@ public class SafeTests {
     }
 
     private static BlockHitResult hit(GameTestHelper helper, BlockPos pos, Direction face) {
-        Vec3 onFace = Vec3.atCenterOf(helper.absolutePos(pos)).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        Vec3 onFace = Vec3.atCenterOf(helper.absolutePos(pos)).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
         return new BlockHitResult(onFace, face, helper.absolutePos(pos), false);
     }
 
@@ -53,14 +53,14 @@ public class SafeTests {
     }
 
     private static SafeBlockEntity safe(GameTestHelper helper) {
-        return (SafeBlockEntity) helper.getBlockEntity(SAFE);
+        return helper.getBlockEntity(SAFE, SafeBlockEntity.class);
     }
 
     /** A server player (a mock one can't open menus) standing in front of the safe. */
     private static ServerPlayer visitor(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Vec3 front = Vec3.atCenterOf(helper.absolutePos(SAFE.north()));
-        player.moveTo(front.x, front.y - 0.5, front.z, Direction.SOUTH.toYRot(), 0);
+        player.snapTo(front.x, front.y - 0.5, front.z, Direction.SOUTH.toYRot(), 0);
         return player;
     }
 
@@ -229,7 +229,7 @@ public class SafeTests {
         safe.setAutomation(SafeAutomation.RECEIVE);
         BlockPos hopper = SAFE.above();
         helper.setBlock(hopper, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
-        ((HopperBlockEntity) helper.getBlockEntity(hopper)).setItem(0, new ItemStack(Items.COBBLESTONE, 4));
+        helper.getBlockEntity(hopper, HopperBlockEntity.class).setItem(0, new ItemStack(Items.COBBLESTONE, 4));
         helper.succeedWhen(() -> {
             if (safe(helper).getItem(0).getCount() < 4) {
                 helper.fail("the hopper above fills the safe");
@@ -249,7 +249,7 @@ public class SafeTests {
         }
         check(helper, safe.getCapacity() == 9, "a full safe lights all nine");
         BlockPos abs = helper.absolutePos(SAFE);
-        check(helper, helper.getBlockState(SAFE).getAnalogOutputSignal(helper.getLevel(), abs) > 0,
+        check(helper, helper.getBlockState(SAFE).getAnalogOutputSignal(helper.getLevel(), abs, Direction.NORTH) > 0,
                 "a comparator reads it");
         helper.succeed();
     }

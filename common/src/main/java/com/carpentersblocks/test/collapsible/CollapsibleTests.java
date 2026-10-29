@@ -49,7 +49,7 @@ public class CollapsibleTests {
     }
 
     private static CoverableBlockEntity be(GameTestHelper helper, BlockPos pos) {
-        return (CoverableBlockEntity) helper.getBlockEntity(pos);
+        return helper.getBlockEntity(pos, CoverableBlockEntity.class);
     }
 
     private static Depths depths(GameTestHelper helper, BlockPos pos) {
@@ -65,7 +65,7 @@ public class CollapsibleTests {
     private static void useItem(GameTestHelper helper, Player player, BlockPos against, Direction face, double hitY) {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CollapsibleContent.CARPENTERS_COLLAPSIBLE_BLOCK));
         BlockPos abs = helper.absolutePos(against);
-        Vec3 at = Vec3.atCenterOf(abs).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5))
+        Vec3 at = Vec3.atCenterOf(abs).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5))
                 .add(0, face.getAxis() == Direction.Axis.Y ? 0 : hitY - 0.5, 0);
         player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(at, face, abs, false)));
@@ -75,7 +75,7 @@ public class CollapsibleTests {
     private static Player aim(GameTestHelper helper, BlockPos pos, double x, double z) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         BlockPos abs = helper.absolutePos(pos);
-        player.moveTo(abs.getX() + x, abs.getY() + 1.0, abs.getZ() + z, 0, 90);
+        player.snapTo(abs.getX() + x, abs.getY() + 1.0, abs.getZ() + z, 0, 90);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModContent.CARPENTERS_HAMMER));
         return player;
     }

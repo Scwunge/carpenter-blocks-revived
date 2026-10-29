@@ -54,7 +54,7 @@ public class CoverCompatTests {
     public void coverTagsLoadSoPacksCanExtendThem(GameTestHelper helper) {
         for (TagKey<Block> tag : List.of(AttributeItems.COVER_ALLOWLIST, AttributeItems.COVER_DENYLIST,
                 SlopedCoverFace.SLOPE_TOP_COVERS)) {
-            check(helper, BuiltInRegistries.BLOCK.getTag(tag).isPresent(), tag.location() + " loaded");
+            check(helper, BuiltInRegistries.BLOCK.getTagOrEmpty(tag).iterator().hasNext(), tag.location() + " loaded");
         }
         check(helper, Blocks.DIRT_PATH.defaultBlockState().is(SlopedCoverFace.SLOPE_TOP_COVERS),
                 "the shipped slope_top_covers entries are in");
