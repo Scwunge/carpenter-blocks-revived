@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -43,7 +43,7 @@ public class CarpentersCollapsibleBlock extends CoverableBlock {
     public static final MapCodec<CarpentersCollapsibleBlock> CODEC = simpleCodec(CarpentersCollapsibleBlock::new);
 
     /** Up: rests on the floor and rises to the depths. Down: hangs from the ceiling. */
-    public static final DirectionProperty FACING = BlockStateProperties.VERTICAL_DIRECTION;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.VERTICAL_DIRECTION;
 
     /** How far placement looks for the ends of a slope, as the original's {@code MAX_HEIGHT}. */
     private static final int SCAN_DISTANCE = 16;
@@ -107,7 +107,7 @@ public class CarpentersCollapsibleBlock extends CoverableBlock {
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         CoverableBlockEntity be = blockEntity(level, pos);
-        if (level.isClientSide || be == null) {
+        if (level.isClientSide() || be == null) {
             return;
         }
         if (placer != null && placer.isShiftKeyDown()) {
@@ -242,7 +242,7 @@ public class CarpentersCollapsibleBlock extends CoverableBlock {
         if (hit == null) {
             return false;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             int quad = CollapsibleGeometry.quad(hit.x, hit.z);
             Depths depths = Depths.of(be.getBlockData());
             setDepths(be, depths.with(quad, depths.get(quad) + step));

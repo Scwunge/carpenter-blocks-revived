@@ -30,7 +30,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
@@ -65,7 +64,7 @@ public class CarpentersBedBlock extends CoverableBlock {
 
     public static final MapCodec<CarpentersBedBlock> CODEC = simpleCodec(CarpentersBedBlock::new);
 
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<BedPart> PART = BlockStateProperties.BED_PART;
     public static final BooleanProperty OCCUPIED = BlockStateProperties.OCCUPIED;
 
@@ -124,7 +123,7 @@ public class CarpentersBedBlock extends CoverableBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         BlockPos head = pos.relative(state.getValue(FACING));
@@ -154,7 +153,7 @@ public class CarpentersBedBlock extends CoverableBlock {
     /** In creative, breaking the foot takes the head without dropping it, as vanilla's. */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && !isHead(state)) {
+        if (!level.isClientSide() && player.isCreative() && !isHead(state)) {
             BlockPos other = pos.relative(toOtherHalf(state));
             BlockState otherState = level.getBlockState(other);
             if (otherState.is(this) && isHead(otherState)) {
@@ -189,7 +188,7 @@ public class CarpentersBedBlock extends CoverableBlock {
     protected void postOnBlockActivated(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, InteractionHand hand, BlockHitResult hit, ActionResult result) {
         result.setAltered().setNoSound();
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         if (!isHead(state)) {
@@ -259,7 +258,7 @@ public class CarpentersBedBlock extends CoverableBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             String design = player.isSecondaryUseActive() ? "" : DesignList.BED.next(be.getDesign());
             bothHalves(level, pos, state, half -> half.setDesign(design));
         }
@@ -288,7 +287,7 @@ public class CarpentersBedBlock extends CoverableBlock {
             return;
         }
         if (blanket(be) == null) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 setBlanket(level, pos, state, dye);
             }
             result.setAltered().decInventory().setSoundSource(Blocks.SAND.defaultBlockState());

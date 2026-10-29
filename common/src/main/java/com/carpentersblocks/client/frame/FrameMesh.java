@@ -7,11 +7,11 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -121,7 +121,7 @@ public final class FrameMesh {
 
     /** A cuboid, coordinates 0 to 1. Faces on the block boundary are culled against it; zero-area faces are skipped. */
     public FrameMesh box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ,
-            ResourceLocation sprite) {
+            Identifier sprite) {
         Vector3f[] c = new Vector3f[8];
         for (int i = 0; i < 8; ++i) {
             c[i] = new Vector3f((i & 1) == 0 ? minX : maxX, (i & 2) == 0 ? minY : maxY, (i & 4) == 0 ? minZ : maxZ);
@@ -147,15 +147,15 @@ public final class FrameMesh {
      * a quad with a repeated vertex). Axis-aligned polygons get that direction, and are culled when they lie on the
      * block boundary; sloped ones get {@code UP} or {@code DOWN} by their normal, or the side for vertical ones.
      */
-    public FrameMesh polygon(List<Vector3f> vertices, ResourceLocation sprite, @Nullable Sloped sloped) {
+    public FrameMesh polygon(List<Vector3f> vertices, Identifier sprite, @Nullable Sloped sloped) {
         return polygon(vertices, sprite, sloped, null);
     }
 
     /**
-     * As {@link #polygon(List, ResourceLocation, Sloped)}, with the UVs of a sloped polygon projected onto
+     * As {@link #polygon(List, Identifier, Sloped)}, with the UVs of a sloped polygon projected onto
      * {@code uvFace} instead of the nearest side's, as for the Collapsible Block's gently sloped top.
      */
-    public FrameMesh polygon(List<Vector3f> vertices, ResourceLocation sprite, @Nullable Sloped sloped,
+    public FrameMesh polygon(List<Vector3f> vertices, Identifier sprite, @Nullable Sloped sloped,
             @Nullable Direction uvFace) {
         if (vertices.size() < 3) {
             return this;

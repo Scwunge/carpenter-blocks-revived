@@ -2,7 +2,7 @@ package com.carpentersblocks.registry;
 
 import java.util.function.BiConsumer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 
@@ -17,7 +17,7 @@ public final class LadderContent {
 
     private LadderContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableLadder) {
             // Hardness and sound of a vanilla ladder, as the original took its step sound
             CARPENTERS_LADDER = ModContent.block(registrar, "carpenters_ladder", new CarpentersLadderBlock(

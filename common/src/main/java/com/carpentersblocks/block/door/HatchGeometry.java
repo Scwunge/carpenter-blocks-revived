@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.carpentersblocks.CarpentersBlocks;
 import com.carpentersblocks.block.barrier.Box;
@@ -16,13 +16,13 @@ import com.carpentersblocks.block.barrier.Box;
  */
 public final class HatchGeometry {
 
-    private static final ResourceLocation GLASS = texture("hatch_glass");
-    private static final ResourceLocation SCREEN = texture("hatch_screen");
-    private static final ResourceLocation FRENCH_GLASS = texture("hatch_french_glass");
+    private static final Identifier GLASS = texture("hatch_glass");
+    private static final Identifier SCREEN = texture("hatch_screen");
+    private static final Identifier FRENCH_GLASS = texture("hatch_french_glass");
 
     private HatchGeometry() {}
 
-    private static ResourceLocation texture(String name) {
+    private static Identifier texture(String name) {
         return CarpentersBlocks.id("block/hatch/" + name);
     }
 
@@ -48,7 +48,7 @@ public final class HatchGeometry {
     public static DoorParts parts(HatchType type, boolean high, boolean open, Direction support) {
         Direction side = side(high, open, support);
         List<Box> frame = new ArrayList<>();
-        ResourceLocation pane = null;
+        Identifier pane = null;
         switch (type) {
             case HIDDEN -> frame.add(new Box(0, 0, 14, 16, 16, 16));
             case WINDOW, SCREEN -> {

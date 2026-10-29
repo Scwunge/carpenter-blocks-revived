@@ -2,7 +2,7 @@ package com.carpentersblocks.registry;
 
 import java.util.function.BiConsumer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 import com.carpentersblocks.block.barrier.CarpentersBarrierBlock;
@@ -18,7 +18,7 @@ public final class BarrierContent {
 
     private BarrierContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableBarrier) {
             CARPENTERS_BARRIER = ModContent.block(registrar, "carpenters_barrier",
                     new CarpentersBarrierBlock(CoverableBlock.baseProperties()), true);

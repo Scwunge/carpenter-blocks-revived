@@ -1,6 +1,6 @@
 package com.carpentersblocks.integration.jade;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.EntityAccessor;
@@ -25,8 +25,8 @@ import com.carpentersblocks.integration.TooltipLines;
 @WailaPlugin(CarpentersBlocks.MOD_ID)
 public class JadePlugin implements IWailaPlugin {
 
-    public static final ResourceLocation COVERS = CarpentersBlocks.id("covers");
-    public static final ResourceLocation TILE = CarpentersBlocks.id("tile");
+    public static final Identifier COVERS = CarpentersBlocks.id("covers");
+    public static final Identifier TILE = CarpentersBlocks.id("tile");
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
@@ -45,7 +45,7 @@ public class JadePlugin implements IWailaPlugin {
         }
 
         @Override
-        public ResourceLocation getUid() {
+        public Identifier getUid() {
             return COVERS;
         }
     }
@@ -61,7 +61,7 @@ public class JadePlugin implements IWailaPlugin {
         }
 
         @Override
-        public ResourceLocation getUid() {
+        public Identifier getUid() {
             return TILE;
         }
     }

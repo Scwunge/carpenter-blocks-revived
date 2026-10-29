@@ -249,7 +249,7 @@ public class CarpentersBarrierBlock extends CoverableBlock {
     @Override
     protected boolean onHammerLeftClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockState toggled = state.setValue(POST, !state.getValue(POST));
             level.setBlock(pos, withConnections(toggled, level, pos), Block.UPDATE_ALL);
         }
@@ -259,7 +259,7 @@ public class CarpentersBarrierBlock extends CoverableBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BarrierType type = state.getValue(TYPE);
             BarrierType next = player.isSecondaryUseActive() ? type.nextSubType() : type.nextType();
             level.setBlock(pos, state.setValue(TYPE, next), Block.UPDATE_ALL);

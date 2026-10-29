@@ -39,7 +39,7 @@ public class CarpentersTileItem extends Item {
         if (!tile.survives()) {
             return InteractionResult.FAIL;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (player != null) {
                 tile.setOwner(player.getUUID());
             }
@@ -52,6 +52,6 @@ public class CarpentersTileItem extends Item {
             level.addFreshEntity(tile);
             stack.consume(1, player);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.sidedSuccess(level.isClientSide());
     }
 }

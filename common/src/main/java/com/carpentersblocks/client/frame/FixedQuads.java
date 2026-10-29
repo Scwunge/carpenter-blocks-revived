@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Vector3f;
 
@@ -31,7 +31,7 @@ public final class FixedQuads {
 
     private FixedQuads() {}
 
-    public static TextureAtlasSprite sprite(ResourceLocation texture) {
+    public static TextureAtlasSprite sprite(Identifier texture) {
         return Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(texture);
     }
 
@@ -46,7 +46,7 @@ public final class FixedQuads {
     }
 
     /** A box (pixels), UVs projected as {@link FrameMesh} does. */
-    public static void box(FrameMesh mesh, Box box, ResourceLocation texture, int color) {
+    public static void box(FrameMesh mesh, Box box, Identifier texture, int color) {
         Vector3f[] c = corners(box);
         TextureAtlasSprite sprite = sprite(texture);
         for (int f = 0; f < 6; ++f) {
@@ -61,7 +61,7 @@ public final class FixedQuads {
     }
 
     /** One face of a box (pixels), UVs projected. */
-    public static void face(FrameMesh mesh, Box box, Direction face, ResourceLocation texture, int color) {
+    public static void face(FrameMesh mesh, Box box, Direction face, Identifier texture, int color) {
         mesh.fixed(face(box, face, sprite(texture), color));
     }
 
@@ -121,7 +121,7 @@ public final class FixedQuads {
      * mapped onto a rectangle of the sprite in pixels: {@code ends} for its foot and tip, {@code sides} for the rest,
      * each as {u1, v1, u2, v2}.
      */
-    public static List<BakedQuad> stick(Vector3f[] corners, ResourceLocation texture, float[] ends, float[] sides,
+    public static List<BakedQuad> stick(Vector3f[] corners, Identifier texture, float[] ends, float[] sides,
             int color) {
         TextureAtlasSprite sprite = sprite(texture);
         List<BakedQuad> quads = new ArrayList<>(6);

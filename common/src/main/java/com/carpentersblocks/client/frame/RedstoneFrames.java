@@ -1,9 +1,9 @@
 package com.carpentersblocks.client.frame;
 
 
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -24,13 +24,13 @@ import com.carpentersblocks.block.redstone.SidedRedstoneBlock;
  */
 public final class RedstoneFrames {
 
-    private static final ResourceLocation FRAME = CarpentersBlocks.id("block/frame");
-    private static final ResourceLocation SOLID = CarpentersBlocks.id("block/general/solid");
-    private static final ResourceLocation FULL_FRAME = CarpentersBlocks.id("block/general/full_frame");
-    private static final ResourceLocation LEVER = CarpentersBlocks.id("block/lever/lever");
-    private static final ResourceLocation GLASS = CarpentersBlocks.id("block/daylight_sensor/daylight_sensor_glass_top");
-    private static final ResourceLocation LAPIS = ResourceLocation.withDefaultNamespace("block/lapis_block");
-    private static final ResourceLocation REDSTONE = ResourceLocation.withDefaultNamespace("block/redstone_block");
+    private static final Identifier FRAME = CarpentersBlocks.id("block/frame");
+    private static final Identifier SOLID = CarpentersBlocks.id("block/general/solid");
+    private static final Identifier FULL_FRAME = CarpentersBlocks.id("block/general/full_frame");
+    private static final Identifier LEVER = CarpentersBlocks.id("block/lever/lever");
+    private static final Identifier GLASS = CarpentersBlocks.id("block/daylight_sensor/daylight_sensor_glass_top");
+    private static final Identifier LAPIS = Identifier.withDefaultNamespace("block/lapis_block");
+    private static final Identifier REDSTONE = Identifier.withDefaultNamespace("block/redstone_block");
 
     private static final int WHITE = FixedQuads.WHITE;
     /** The original dimmed an idle sensor's redstone to half brightness. */
@@ -77,7 +77,7 @@ public final class RedstoneFrames {
         }
     };
 
-    private static void box(FrameMesh mesh, Box box, ResourceLocation sprite) {
+    private static void box(FrameMesh mesh, Box box, Identifier sprite) {
         mesh.box((float) box.x1() / 16, (float) box.y1() / 16, (float) box.z1() / 16, (float) box.x2() / 16,
                 (float) box.y2() / 16, (float) box.z2() / 16, sprite);
     }

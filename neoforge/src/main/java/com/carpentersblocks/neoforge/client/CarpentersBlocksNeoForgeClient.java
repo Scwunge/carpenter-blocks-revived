@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
@@ -73,7 +73,7 @@ public final class CarpentersBlocksNeoForgeClient {
                 }
             }
         }
-        for (ResourceLocation itemId : BuiltInRegistries.ITEM.keySet()) {
+        for (Identifier itemId : BuiltInRegistries.ITEM.keySet()) {
             if (CarpentersBlocks.MOD_ID.equals(itemId.getNamespace())) {
                 ModelResourceLocation id = ModelResourceLocation.inventory(itemId);
                 BakedModel model = models.get(id);

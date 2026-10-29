@@ -3,8 +3,8 @@ package com.carpentersblocks.client.frame;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -22,8 +22,8 @@ import com.carpentersblocks.block.safe.SafePanel;
  */
 public final class SafeFrames {
 
-    private static final ResourceLocation SOLID = CarpentersBlocks.id("block/general/solid");
-    private static final ResourceLocation LIGHT = CarpentersBlocks.id("block/safe/safe_light");
+    private static final Identifier SOLID = CarpentersBlocks.id("block/general/solid");
+    private static final Identifier LIGHT = CarpentersBlocks.id("block/safe/safe_light");
 
     private static final int LOCKED_ACTIVE = 0xff0000;
     private static final int LOCKED_INACTIVE = 0x7e3636;

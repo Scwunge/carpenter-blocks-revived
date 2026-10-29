@@ -1,0 +1,13 @@
+// Applied by each loader project: compiles the common sources and resources in with the loader's own, so each jar
+// stands alone.
+def common = project(':common')
+
+sourceSets.main {
+    java {
+        srcDir common.file('src/main/java')
+        // The optional integrations wait for their mods' 26.1 releases
+        exclude 'com/carpentersblocks/integration/**'
+        exclude 'com/carpentersblocks/*/integration/**'
+    }
+    resources.srcDir common.file('src/main/resources')
+}

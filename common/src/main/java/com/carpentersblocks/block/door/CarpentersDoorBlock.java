@@ -29,10 +29,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -59,7 +58,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
 
     public static final MapCodec<CarpentersDoorBlock> CODEC = simpleCodec(CarpentersDoorBlock::new);
 
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     public static final EnumProperty<DoorHingeSide> HINGE = BlockStateProperties.DOOR_HINGE;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
@@ -167,7 +166,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         BlockPos upper = pos.above();
@@ -196,7 +195,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
     /** In creative, breaking the upper half takes the lower one without dropping it, as vanilla's doors. */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && !isLower(state)) {
+        if (!level.isClientSide() && player.isCreative() && !isLower(state)) {
             BlockPos lower = pos.below();
             BlockState lowerState = level.getBlockState(lower);
             if (isDoor(lowerState) && isLower(lowerState)) {
@@ -260,7 +259,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
         if (state.getValue(RIGID)) {
             return;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             setOpen(level, pos, state, player, !state.getValue(OPEN));
         }
         result.setAltered().setNoSound();
@@ -274,7 +273,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
     @Override
     protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
-        if (!level.isClientSide && !state.getValue(RIGID) && !state.getValue(POWERED)
+        if (!level.isClientSide() && !state.getValue(RIGID) && !state.getValue(POWERED)
                 && Openables.windToggles(explosion, hingePieces(level, pos, state))) {
             setOpen(level, pos, state, null, !state.getValue(OPEN));
         }
@@ -285,7 +284,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
             BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         state = level.getBlockState(pos);
@@ -325,7 +324,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return true;
         }
         if (player.isSecondaryUseActive()) {

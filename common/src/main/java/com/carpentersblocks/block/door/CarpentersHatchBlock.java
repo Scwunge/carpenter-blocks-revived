@@ -28,7 +28,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -55,7 +54,7 @@ public class CarpentersHatchBlock extends CoverableBlock {
     public static final MapCodec<CarpentersHatchBlock> CODEC = simpleCodec(CarpentersHatchBlock::new);
 
     /** The side the supporting block is on (the original's direction: Z_NEG is south, Z_POS north and so on). */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Top or bottom of the block space (the original's position, high or low). */
     public static final EnumProperty<Half> HALF = BlockStateProperties.HALF;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
@@ -172,7 +171,7 @@ public class CarpentersHatchBlock extends CoverableBlock {
         if (state.getValue(RIGID)) {
             return;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             setOpen(level, pos, state, player, !state.getValue(OPEN));
         }
         result.setAltered().setNoSound();
@@ -182,7 +181,7 @@ public class CarpentersHatchBlock extends CoverableBlock {
     @Override
     protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
-        if (!level.isClientSide && !state.getValue(RIGID) && !state.getValue(POWERED)
+        if (!level.isClientSide() && !state.getValue(RIGID) && !state.getValue(POWERED)
                 && explosion.canTriggerBlocks()) {
             setOpen(level, pos, state, null, !state.getValue(OPEN));
         }
@@ -193,7 +192,7 @@ public class CarpentersHatchBlock extends CoverableBlock {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
             BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         state = level.getBlockState(pos);
@@ -230,7 +229,7 @@ public class CarpentersHatchBlock extends CoverableBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return true;
         }
         if (player.isSecondaryUseActive()) {

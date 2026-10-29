@@ -4,7 +4,7 @@ import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -137,7 +137,7 @@ public final class AttributeItems {
 
     /** The common {@code c:dyes/<color>} tag shared by both loaders. */
     private static TagKey<Item> dyeTag(DyeColor color) {
-        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "dyes/" + color.getName()));
+        return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "dyes/" + color.getName()));
     }
 
     /** Item to drop when a cover is removed. */

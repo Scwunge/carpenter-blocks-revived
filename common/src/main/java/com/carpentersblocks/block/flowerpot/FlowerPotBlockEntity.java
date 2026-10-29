@@ -85,7 +85,7 @@ public class FlowerPotBlockEntity extends CoverableBlockEntity {
     /** Saves, sends the contents to clients and brings the pot's shape in line with the plant. */
     private void onContentsChanged() {
         setChanged();
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return;
         }
         BlockState state = getBlockState();

@@ -2,9 +2,9 @@ package com.carpentersblocks.client.frame;
 
 import java.util.List;
 
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -25,14 +25,14 @@ import com.carpentersblocks.block.torch.TorchType;
  */
 public final class TorchFrames {
 
-    private static final ResourceLocation SOLID = CarpentersBlocks.id("block/general/solid");
-    private static final ResourceLocation GLASS = CarpentersBlocks.id("block/torch/lantern_glass");
+    private static final Identifier SOLID = CarpentersBlocks.id("block/general/solid");
+    private static final Identifier GLASS = CarpentersBlocks.id("block/torch/lantern_glass");
     /** The flame textures draw the head in pixels u 7-9, v 0-2. */
     private static final float[] HEAD_UV = { 7, 0, 9, 2 };
 
     private TorchFrames() {}
 
-    private static ResourceLocation flameTexture(TorchFlame flame) {
+    private static Identifier flameTexture(TorchFlame flame) {
         return CarpentersBlocks.id("block/torch/torch_head_" + flame.getSerializedName());
     }
 

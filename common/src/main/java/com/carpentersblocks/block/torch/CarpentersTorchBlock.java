@@ -94,7 +94,7 @@ public class CarpentersTorchBlock extends SidedBlock {
         ItemStack held = player.getItemInHand(hand);
         if (state.getValue(FLAME) != TorchFlame.LIT && held.getItem() instanceof BlockItem item
                 && (item.getBlock() instanceof TorchBlock || item.getBlock() instanceof CarpentersTorchBlock)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(FLAME, TorchFlame.LIT), Block.UPDATE_ALL);
             }
             result.setAltered();
@@ -159,7 +159,7 @@ public class CarpentersTorchBlock extends SidedBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(TYPE, state.getValue(TYPE).previous()), Block.UPDATE_ALL);
         }
         return true;

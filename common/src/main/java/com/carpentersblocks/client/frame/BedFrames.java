@@ -3,9 +3,9 @@ package com.carpentersblocks.client.frame;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -24,9 +24,9 @@ import com.carpentersblocks.block.design.DesignList;
  */
 public final class BedFrames {
 
-    private static final ResourceLocation SOLID = CarpentersBlocks.id("block/general/solid");
-    private static final ResourceLocation MATTRESS = ResourceLocation.withDefaultNamespace("block/white_wool");
-    private static final ResourceLocation PILLOW = CarpentersBlocks.id("block/bed/bed_pillow");
+    private static final Identifier SOLID = CarpentersBlocks.id("block/general/solid");
+    private static final Identifier MATTRESS = Identifier.withDefaultNamespace("block/white_wool");
+    private static final Identifier PILLOW = CarpentersBlocks.id("block/bed/bed_pillow");
     /** Design templates are 48 by 64 pixels. */
     private static final float TEMPLATE_WIDTH = 48, TEMPLATE_HEIGHT = 64;
 
@@ -72,11 +72,11 @@ public final class BedFrames {
         }
     };
 
-    private static ResourceLocation texture(BedGeometry.Fabric fabric, @Nullable DyeColor blanket) {
+    private static Identifier texture(BedGeometry.Fabric fabric, @Nullable DyeColor blanket) {
         return switch (fabric) {
             case MATTRESS -> MATTRESS;
             case PILLOW -> PILLOW;
-            default -> ResourceLocation.withDefaultNamespace(
+            default -> Identifier.withDefaultNamespace(
                     "block/" + (blanket == null ? DyeColor.WHITE : blanket).getName() + "_wool");
         };
     }

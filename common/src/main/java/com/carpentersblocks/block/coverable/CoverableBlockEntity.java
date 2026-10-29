@@ -242,7 +242,7 @@ public class CoverableBlockEntity extends BlockEntity implements Clearable {
 
     /** Lets the block bring its state (light, solidity) in line with the attributes. Server side only. */
     public void refreshBlockState() {
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return;
         }
         BlockState state = getBlockState();
@@ -256,7 +256,7 @@ public class CoverableBlockEntity extends BlockEntity implements Clearable {
 
     private void onDataChanged(boolean coversChanged) {
         setChanged();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             refreshBlockState();
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
@@ -359,7 +359,7 @@ public class CoverableBlockEntity extends BlockEntity implements Clearable {
         blockData = tag.getInt(TAG_DATA);
 
         // Client received new attributes: rebuild the chunk section so the model picks them up
-        if (level != null && level.isClientSide) {
+        if (level != null && level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
             if (getBlockState().getBlock() instanceof CoverableBlock block) {
                 block.onClientAttributesChanged(level, worldPosition, getBlockState());

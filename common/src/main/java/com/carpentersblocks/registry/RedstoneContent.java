@@ -2,7 +2,7 @@ package com.carpentersblocks.registry;
 
 import java.util.function.BiConsumer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 import com.carpentersblocks.block.coverable.CoverableBlock;
@@ -22,7 +22,7 @@ public final class RedstoneContent {
 
     private RedstoneContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         // Hardness as their vanilla counterparts; the switches have nothing to stand on, as vanilla's
         if (CBConfig.enableButton) {
             CARPENTERS_BUTTON = ModContent.block(registrar, "carpenters_button",

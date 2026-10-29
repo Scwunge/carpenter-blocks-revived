@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -23,10 +23,10 @@ public final class SlopeFrames implements FrameBuilder {
 
     public static final SlopeFrames INSTANCE = new SlopeFrames();
 
-    private static final ResourceLocation FULL_FRAME = CarpentersBlocks.id("block/general/full_frame");
-    private static final ResourceLocation QUARTERED_FRAME = CarpentersBlocks.id("block/frame");
-    private static final ResourceLocation OBLIQUE_POS = CarpentersBlocks.id("block/slope/oblique_pos");
-    private static final ResourceLocation OBLIQUE_NEG = CarpentersBlocks.id("block/slope/oblique_neg");
+    private static final Identifier FULL_FRAME = CarpentersBlocks.id("block/general/full_frame");
+    private static final Identifier QUARTERED_FRAME = CarpentersBlocks.id("block/frame");
+    private static final Identifier OBLIQUE_POS = CarpentersBlocks.id("block/slope/oblique_pos");
+    private static final Identifier OBLIQUE_NEG = CarpentersBlocks.id("block/slope/oblique_neg");
 
     private SlopeFrames() {}
 
@@ -56,7 +56,7 @@ public final class SlopeFrames implements FrameBuilder {
         }
     }
 
-    private static ResourceLocation sprite(Slope slope, Direction side) {
+    private static Identifier sprite(Slope slope, Direction side) {
         return switch (slope.getPrimaryType()) {
             case OBLIQUE_INT, OBLIQUE_EXT -> slope.isPositive ? OBLIQUE_POS : OBLIQUE_NEG;
             case PRISM -> QUARTERED_FRAME;

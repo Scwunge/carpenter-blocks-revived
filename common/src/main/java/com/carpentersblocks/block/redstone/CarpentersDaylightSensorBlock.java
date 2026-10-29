@@ -91,7 +91,7 @@ public class CarpentersDaylightSensorBlock extends SidedRedstoneBlock {
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
             BlockEntityType<T> type) {
-        return level.isClientSide ? null : (tickLevel, pos, tickState, be) -> {
+        return level.isClientSide() ? null : (tickLevel, pos, tickState, be) -> {
             if (tickLevel.getGameTime() % UPDATE_TICKS == 0L) {
                 updateReading(tickLevel, pos, tickState);
             }
@@ -115,7 +115,7 @@ public class CarpentersDaylightSensorBlock extends SidedRedstoneBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             SensorSensitivity next = state.getValue(SENSITIVITY).next();
             setPowerState(level, pos, state.setValue(SENSITIVITY, next));
             message(player, "sensitivity_" + next.getSerializedName());

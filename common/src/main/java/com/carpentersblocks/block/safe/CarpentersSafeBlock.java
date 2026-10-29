@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 import org.jetbrains.annotations.Nullable;
@@ -49,7 +49,7 @@ public class CarpentersSafeBlock extends CoverableBlock {
     public static final MapCodec<CarpentersSafeBlock> CODEC = simpleCodec(CarpentersSafeBlock::new);
 
     /** The side the door is on. */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** A player has the safe open; the door slides aside. */
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     public static final BooleanProperty LOCKED = BooleanProperty.create("locked");
@@ -111,7 +111,7 @@ public class CarpentersSafeBlock extends CoverableBlock {
             return;
         }
         if (state.getValue(OPEN) || !canPlayerActivate(be, player)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 message(player, "block_lock");
             }
             result.setNoSound();
@@ -121,7 +121,7 @@ public class CarpentersSafeBlock extends CoverableBlock {
         ItemStack held = player.getItemInHand(hand);
         SafePanel panel = SafePanel.forUpgrade(held);
         if (player.isSecondaryUseActive() && panel != null && !safe.hasUpgrade()) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 safe.setUpgrade(held);
             }
             result.decInventory().setSoundSource(panel.block().defaultBlockState());
@@ -129,7 +129,7 @@ public class CarpentersSafeBlock extends CoverableBlock {
         }
 
         result.setNoSound();
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             player.openMenu(new SimpleMenuProvider((id, inventory, p) -> safe.hasUpgrade()
                     ? ChestMenu.sixRows(id, inventory, safe)
                     : ChestMenu.threeRows(id, inventory, safe),
@@ -169,7 +169,7 @@ public class CarpentersSafeBlock extends CoverableBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (level.isClientSide || !(be instanceof SafeBlockEntity safe)) {
+        if (level.isClientSide() || !(be instanceof SafeBlockEntity safe)) {
             return true;
         }
         if (!Permissions.hasElevatedPermission(be, player, true)) {

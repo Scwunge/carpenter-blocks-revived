@@ -275,7 +275,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide || placer != null && placer.isShiftKeyDown()) {
+        if (level.isClientSide() || placer != null && placer.isShiftKeyDown()) {
             return;
         }
         SlopeKind kind = SlopeItem.kind(stack);
@@ -319,7 +319,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     }
 
     private static boolean setSlope(Level level, BlockPos pos, BlockState state, Slope slope) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(SLOPE, slope), Block.UPDATE_ALL);
         }
         return true;

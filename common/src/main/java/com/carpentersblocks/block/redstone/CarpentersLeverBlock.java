@@ -92,7 +92,7 @@ public class CarpentersLeverBlock extends SidedRedstoneBlock {
     @Override
     protected void postOnBlockActivated(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, InteractionHand hand, BlockHitResult hit, ActionResult result) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             boolean on = !state.getValue(POWERED);
             setPowerState(level, pos, state.setValue(POWERED, on));
             click(level, pos, player, SoundEvents.LEVER_CLICK, on);
@@ -104,7 +104,7 @@ public class CarpentersLeverBlock extends SidedRedstoneBlock {
     @Override
     protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
-        if (!level.isClientSide && explosion.canTriggerBlocks()) {
+        if (!level.isClientSide() && explosion.canTriggerBlocks()) {
             boolean on = !state.getValue(POWERED);
             setPowerState(level, pos, state.setValue(POWERED, on));
             click(level, pos, null, SoundEvents.LEVER_CLICK, on);

@@ -2,7 +2,7 @@ package com.carpentersblocks.block.coverable;
 
 import java.util.List;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -36,7 +36,7 @@ public final class ChiselDesigns {
         return ALL.get(idx <= 0 ? ALL.size() - 1 : idx - 1);
     }
 
-    public static ResourceLocation texture(String design) {
+    public static Identifier texture(String design) {
         return CarpentersBlocks.id("block/designs/chisel/" + design);
     }
 }

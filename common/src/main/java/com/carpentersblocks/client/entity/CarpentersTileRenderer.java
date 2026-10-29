@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 
 import com.carpentersblocks.CarpentersBlocks;
@@ -28,7 +28,7 @@ import com.carpentersblocks.entity.TileGeometry;
  */
 public class CarpentersTileRenderer extends EntityRenderer<CarpentersTileEntity> {
 
-    public static final ResourceLocation BLANK = CarpentersBlocks.id("block/tile/blank");
+    public static final Identifier BLANK = CarpentersBlocks.id("block/tile/blank");
 
     public CarpentersTileRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -60,7 +60,7 @@ public class CarpentersTileRenderer extends EntityRenderer<CarpentersTileEntity>
     }
 
     @Override
-    public ResourceLocation getTextureLocation(CarpentersTileEntity tile) {
+    public Identifier getTextureLocation(CarpentersTileEntity tile) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

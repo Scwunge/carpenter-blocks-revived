@@ -6,8 +6,8 @@ import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +25,7 @@ import com.carpentersblocks.block.collapsible.CollapsibleGeometry.Depths;
  */
 public final class CollapsibleFrames {
 
-    private static final ResourceLocation SOLID = CarpentersBlocks.id("block/general/solid");
+    private static final Identifier SOLID = CarpentersBlocks.id("block/general/solid");
     /** Sides lower than this together are left out, as the original's one-pixel step. */
     private static final double MIN_SIDE = 1.0 / 16;
 

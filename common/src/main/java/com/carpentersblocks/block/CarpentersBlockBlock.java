@@ -118,7 +118,7 @@ public class CarpentersBlockBlock extends CoverableBlock {
 
     /** A full block becomes a slab on the side away from the clicked face; a slab becomes full. */
     private boolean cycleShape(Level level, BlockPos pos, BlockState state, Direction clickedFace) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             FrameShape next = state.getValue(SHAPE) == FrameShape.FULL
                     ? FrameShape.slabAgainst(clickedFace.getOpposite())
                     : FrameShape.FULL;

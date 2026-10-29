@@ -236,7 +236,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
             return InteractionResult.PASS;
         }
         be = getBlockEntityForActivation(be);
-        boolean server = !level.isClientSide;
+        boolean server = !level.isClientSide();
         ActionResult result = new ActionResult();
 
         preOnBlockActivated(state, level, pos, be, player, hand, hit, result);
@@ -266,7 +266,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
         if (server && result.decInventory) {
             player.getItemInHand(hand).consume(1, player);
         }
-        return result.altered ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;
+        return result.altered ? InteractionResult.sidedSuccess(level.isClientSide()) : InteractionResult.PASS;
     }
 
     private void applyHeldItem(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be, Player player,
@@ -454,7 +454,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
             return false;
         }
         CoverableBlockEntity be = blockEntity(level, pos);
-        if (be == null || level.isClientSide || !Permissions.hasElevatedPermission(be, player, false)) {
+        if (be == null || level.isClientSide() || !Permissions.hasElevatedPermission(be, player, false)) {
             return be != null;
         }
 
@@ -692,7 +692,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
             BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
         CoverableBlockEntity be = blockEntity(level, pos);
-        if (level.isClientSide || be == null) {
+        if (level.isClientSide() || be == null) {
             return;
         }
         for (Direction dir : Direction.values()) {
@@ -799,7 +799,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         CoverableBlockEntity be = blockEntity(level, pos);
-        if (!level.isClientSide && be != null && placer instanceof Player player) {
+        if (!level.isClientSide() && be != null && placer instanceof Player player) {
             be.setOwner(player.getUUID());
         }
     }

@@ -125,7 +125,7 @@ public class CarpentersFlowerPotBlock extends CoverableBlock {
             BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
         FlowerPotBlockEntity pot = pot(level, pos);
-        if (level.isClientSide || pot == null || !pot.hasPlant()) {
+        if (level.isClientSide() || pot == null || !pot.hasPlant()) {
             return;
         }
         BlockState plant = PotPlants.plantState(pot.getPlant());
@@ -172,7 +172,7 @@ public class CarpentersFlowerPotBlock extends CoverableBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             setDesign(level, pos, be, player.isSecondaryUseActive() ? "" : DesignList.FLOWER_POT.next(be.getDesign()));
         }
         return true;
@@ -201,7 +201,7 @@ public class CarpentersFlowerPotBlock extends CoverableBlock {
                 || !Permissions.hasElevatedPermission(be, player, false)) {
             return;
         }
-        boolean server = !level.isClientSide;
+        boolean server = !level.isClientSide();
 
         if (stack.is(PotPlants.FERTILIZERS)) {
             // Only the client can tell whether the plant takes a tint, so it asks the server to fertilize

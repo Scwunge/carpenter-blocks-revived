@@ -80,7 +80,7 @@ public class CarpentersPressurePlateBlock extends SidedRedstoneBlock {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!level.isClientSide && !state.getValue(POWERED) && pressed(state, level, pos)) {
+        if (!level.isClientSide() && !state.getValue(POWERED) && pressed(state, level, pos)) {
             setPowerState(level, pos, state.setValue(POWERED, true));
             click(level, pos, entity instanceof Player player ? player : null,
                     SoundEvents.STONE_PRESSURE_PLATE_CLICK_ON, true);
@@ -114,7 +114,7 @@ public class CarpentersPressurePlateBlock extends SidedRedstoneBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             PlateTrigger next = state.getValue(TRIGGER).next();
             setPowerState(level, pos, state.setValue(TRIGGER, next));
             message(player, "trigger_" + next.getSerializedName());

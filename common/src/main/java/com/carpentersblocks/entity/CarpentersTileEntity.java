@@ -192,7 +192,7 @@ public class CarpentersTileEntity extends HangingEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && !isRemoved() && tickCount % SURVIVAL_CHECK_TICKS == 0 && !survives()) {
+        if (!level().isClientSide() && !isRemoved() && tickCount % SURVIVAL_CHECK_TICKS == 0 && !survives()) {
             discard();
             dropItem(null);
         }
@@ -220,7 +220,7 @@ public class CarpentersTileEntity extends HangingEntity {
         if (!hammer && (dye == null || !player.isSecondaryUseActive())) {
             return InteractionResult.PASS;
         }
-        if (!level().isClientSide && mayAlter(player)) {
+        if (!level().isClientSide() && mayAlter(player)) {
             if (hammer) {
                 if (player.isSecondaryUseActive()) {
                     setRotation(getRotation() + 1);
@@ -233,7 +233,7 @@ public class CarpentersTileEntity extends HangingEntity {
                 playSound(Blocks.SAND.defaultBlockState());
             }
         }
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.sidedSuccess(level().isClientSide());
     }
 
     /**
@@ -242,7 +242,7 @@ public class CarpentersTileEntity extends HangingEntity {
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (level().isClientSide || isRemoved() || !(source.getEntity() instanceof Player player)
+        if (level().isClientSide() || isRemoved() || !(source.getEntity() instanceof Player player)
                 || !mayAlter(player)) {
             return false;
         }

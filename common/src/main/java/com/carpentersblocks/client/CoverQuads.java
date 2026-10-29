@@ -6,12 +6,12 @@ import java.util.function.Function;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
@@ -140,7 +140,7 @@ public final class CoverQuads {
 
         // Overlay
         Overlay overlay = data.overlay(slot);
-        ResourceLocation overlayTexture = overlay == null ? null : overlay.texture(face);
+        Identifier overlayTexture = overlay == null ? null : overlay.texture(face);
         if (overlayTexture != null) {
             parts.add(new Part(retexture(frameQuad, sprite(overlayTexture),
                     overlay.tinted() ? CoverTint.overlay(slot) : -1), cullFace, OVERLAY_LAYER));
@@ -422,7 +422,7 @@ public final class CoverQuads {
         return facing;
     }
 
-    private static TextureAtlasSprite sprite(ResourceLocation texture) {
+    private static TextureAtlasSprite sprite(Identifier texture) {
         return Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(texture);
     }
 

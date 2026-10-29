@@ -6,7 +6,7 @@ import com.mojang.serialization.JsonOps;
 
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -70,7 +70,7 @@ public class RecipeTests {
     public void everyRecipeHasAnUnlockAdvancement(GameTestHelper helper) {
         int recipes = 0;
         for (RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {
-            ResourceLocation id = holder.id();
+            Identifier id = holder.id();
             if (!id.getNamespace().equals(CarpentersBlocks.MOD_ID)) {
                 continue;
             }
@@ -82,7 +82,7 @@ public class RecipeTests {
                 case REDSTONE -> "redstone";
                 case MISC -> "misc";
             };
-            ResourceLocation advancementId = CarpentersBlocks.id("recipes/" + folder + "/" + id.getPath());
+            Identifier advancementId = CarpentersBlocks.id("recipes/" + folder + "/" + id.getPath());
             AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements().get(advancementId);
             check(helper, advancement != null, "no advancement " + advancementId);
             check(helper, advancement.value().rewards().recipes().contains(id), advancementId + " unlocks " + id);

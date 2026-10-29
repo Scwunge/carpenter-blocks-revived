@@ -1,7 +1,7 @@
 package com.carpentersblocks.client.frame;
 
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.carpentersblocks.CarpentersBlocks;
 import com.carpentersblocks.registry.BarrierContent;
@@ -73,7 +73,7 @@ public final class ClientFrames {
     }
 
     /** The item model to use for an item's baked inventory model; items with code-built models get theirs. */
-    public static BakedModel itemModel(ResourceLocation itemId, BakedModel baked) {
+    public static BakedModel itemModel(Identifier itemId, BakedModel baked) {
         if (itemId.equals(CarpentersBlocks.id("carpenters_slope"))) {
             return new SlopeItemModel(baked);
         }

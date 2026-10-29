@@ -109,7 +109,7 @@ public class CarpentersStairsBlock extends CoverableBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide || placer != null && placer.isShiftKeyDown()) {
+        if (level.isClientSide() || placer != null && placer.isShiftKeyDown()) {
             return;
         }
         Map<Direction, StairsShape> changes = StairsTransform.transformAdjacent(state.getValue(SHAPE),
@@ -142,7 +142,7 @@ public class CarpentersStairsBlock extends CoverableBlock {
     }
 
     private static boolean setShape(Level level, BlockPos pos, BlockState state, StairsShape shape) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(SHAPE, shape), Block.UPDATE_ALL);
         }
         return true;

@@ -138,7 +138,7 @@ public class SafeBlockEntity extends CoverableBlockEntity implements WorldlyCont
     }
 
     private void sendUpdate() {
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
@@ -147,7 +147,7 @@ public class SafeBlockEntity extends CoverableBlockEntity implements WorldlyCont
     @Override
     public void setChanged() {
         super.setChanged();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             int updated = computeCapacity();
             if (updated != capacity) {
                 capacity = updated;

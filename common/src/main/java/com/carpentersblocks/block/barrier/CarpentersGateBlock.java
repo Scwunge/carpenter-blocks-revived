@@ -25,7 +25,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -53,7 +52,7 @@ public class CarpentersGateBlock extends CoverableBlock {
      * The original's facing and opening direction in one: north or south for a gate across the z axis (a path on
      * x), east or west for one across the x axis. An open gate swings towards the side this turns +x to.
      */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
@@ -110,7 +109,7 @@ public class CarpentersGateBlock extends CoverableBlock {
     @Override
     protected void postOnBlockActivated(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, InteractionHand hand, BlockHitResult hit, ActionResult result) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockState next = state.getValue(OPEN) ? state.setValue(OPEN, false)
                     : openAwayFrom(state, player.getDirection());
             setGate(level, pos, next, player, true);
@@ -122,7 +121,7 @@ public class CarpentersGateBlock extends CoverableBlock {
     @Override
     protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
-        if (!level.isClientSide && explosion.canTriggerBlocks() && !state.getValue(POWERED)) {
+        if (!level.isClientSide() && explosion.canTriggerBlocks() && !state.getValue(POWERED)) {
             setGate(level, pos, state.setValue(OPEN, !state.getValue(OPEN)), null, true);
         }
         super.onExplosionHit(state, level, pos, explosion, drops);
@@ -140,7 +139,7 @@ public class CarpentersGateBlock extends CoverableBlock {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
             BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         state = level.getBlockState(pos);
@@ -225,7 +224,7 @@ public class CarpentersGateBlock extends CoverableBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BarrierType type = state.getValue(TYPE);
             BarrierType next = player.isSecondaryUseActive() ? type.nextSubType() : type.nextType();
             level.setBlock(pos, state.setValue(TYPE, next), Block.UPDATE_ALL);

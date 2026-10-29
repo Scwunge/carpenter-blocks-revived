@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 import com.carpentersblocks.client.CoverTint;
@@ -37,7 +37,7 @@ public class CarpentersBlocksFabricClient implements ClientModInitializer {
         }
 
         // Wrap every block-state model of the coverable blocks; item models only where built in code
-        Set<ResourceLocation> ids = new HashSet<>();
+        Set<Identifier> ids = new HashSet<>();
         blocks.forEach(block -> ids.add(BuiltInRegistries.BLOCK.getKey(block)));
         ModelLoadingPlugin.register(context -> context.modifyModelAfterBake().register((model, modelContext) -> {
             ModelResourceLocation id = modelContext.topLevelId();
