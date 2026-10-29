@@ -89,7 +89,7 @@ public class CarpentersButtonBlock extends SidedRedstoneBlock {
 
     /** A wind charge presses the button, as vanilla's. */
     @Override
-    protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
+    protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
         if (!level.isClientSide() && explosion.canTriggerBlocks() && !state.getValue(POWERED)) {
             setPowerState(level, pos, state.setValue(POWERED, true));

@@ -1,5 +1,7 @@
 package com.carpentersblocks.registry;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import java.util.function.BiConsumer;
 
 import net.minecraft.resources.Identifier;
@@ -26,7 +28,7 @@ public final class TileContent {
             // Tracked and updated like an item frame
             CARPENTERS_TILE = EntityType.Builder.<CarpentersTileEntity>of(CarpentersTileEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).eyeHeight(0.0F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE)
-                    .build(id.toString());
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id));
             registrar.accept(id, CARPENTERS_TILE);
         }
     }

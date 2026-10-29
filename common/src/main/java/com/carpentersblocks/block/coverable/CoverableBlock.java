@@ -1,5 +1,7 @@
 package com.carpentersblocks.block.coverable;
 
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.ScheduledTickAccess;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,14 +35,14 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.DeadBushBlock;
+import net.minecraft.world.level.block.DryVegetationBlock;
 import net.minecraft.world.level.block.MushroomBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.SugarCaneBlock;
-import net.minecraft.world.level.block.WaterlilyBlock;
+import net.minecraft.world.level.block.LilyPadBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -117,12 +119,12 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+            Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     @Override
@@ -255,7 +257,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
                 BlockState base = be.getCoverData().cover(CoverData.BASE);
                 result.soundSource = base == null ? state : base;
             }
-            if (level.random.nextFloat() <= toolDamageChance()) {
+            if (level.getRandom().nextFloat() <= toolDamageChance()) {
                 damageTool(level, player, hand);
             }
         }
@@ -266,7 +268,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
         if (server && result.decInventory) {
             player.getItemInHand(hand).consume(1, player);
         }
-        return result.altered ? InteractionResult.sidedSuccess(level.isClientSide()) : InteractionResult.PASS;
+        return result.altered ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
     private void applyHeldItem(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be, Player player,
@@ -384,7 +386,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
                 if (event != -1) {
                     level.levelEvent(null, event, pos, 0);
                 }
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                stack.hurtAndBreak(1, player, hand);
             }
             level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, changed));
         }
@@ -668,7 +670,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
     @Nullable
     public static PlantType plantTypeOf(BlockState plant) {
         Block block = plant.getBlock();
-        if (block instanceof CactusBlock || block instanceof DeadBushBlock) {
+        if (block instanceof CactusBlock || block instanceof DryVegetationBlock) {
             return PlantType.DESERT;
         }
         if (block instanceof NetherWartBlock) {
@@ -677,7 +679,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
         if (block instanceof SugarCaneBlock) {
             return PlantType.BEACH;
         }
-        if (block instanceof BushBlock && !(block instanceof CropBlock) && !(block instanceof WaterlilyBlock)
+        if (block instanceof VegetationBlock && !(block instanceof CropBlock) && !(block instanceof LilyPadBlock)
                 && !(block instanceof MushroomBlock)) {
             return PlantType.PLAINS;
         }
@@ -689,8 +691,8 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
     /** Side covers come off when the side is pressed flat against a solid neighbor, as in the original. */
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-            BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+            @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
         CoverableBlockEntity be = blockEntity(level, pos);
         if (level.isClientSide() || be == null) {
             return;
@@ -741,7 +743,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
 
     /** Landing on the top cover: hay and slime soften falls. A modern addition. */
     @Override
-    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
+    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
         BlockState top = topCover(level, pos);
         if (top != null) {
             top.getBlock().fallOn(level, top, pos, entity, fallDistance);
@@ -752,12 +754,12 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
 
     /** Slime covers bounce. A modern addition. */
     @Override
-    public void updateEntityAfterFallOn(BlockGetter level, Entity entity) {
+    public void updateEntityMovementAfterFallOn(BlockGetter level, Entity entity) {
         BlockState top = topCover(level, entity.getOnPos());
         if (top != null) {
-            top.getBlock().updateEntityAfterFallOn(level, entity);
+            top.getBlock().updateEntityMovementAfterFallOn(level, entity);
         } else {
-            super.updateEntityAfterFallOn(level, entity);
+            super.updateEntityMovementAfterFallOn(level, entity);
         }
     }
 
@@ -804,17 +806,9 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
         }
     }
 
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock())) {
-            CoverableBlockEntity be = blockEntity(level, pos);
-            if (be != null) {
-                for (ItemStack drop : be.getAttributeDrops()) {
-                    popResource(level, pos, drop);
-                }
-            }
-        }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+    /** What the block drops besides itself when it is removed: its attributes. The block entity drops them. */
+    public List<ItemStack> removalDrops(BlockState state, CoverableBlockEntity be) {
+        return be.getAttributeDrops();
     }
 
     /** Drops the attributes of a slot whose cover can no longer stay, as the original's neighbor check does. */

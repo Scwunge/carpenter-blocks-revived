@@ -1,11 +1,13 @@
 package com.carpentersblocks.block.door;
 
+import net.minecraft.world.level.redstone.Orientation;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
 import com.mojang.serialization.MapCodec;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -179,7 +181,7 @@ public class CarpentersHatchBlock extends CoverableBlock {
 
     /** A wind charge swings the hatch, as vanilla's wooden trapdoors; a rigid hatch stays put. */
     @Override
-    protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
+    protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
         if (!level.isClientSide() && !state.getValue(RIGID) && !state.getValue(POWERED)
                 && explosion.canTriggerBlocks()) {
@@ -190,8 +192,8 @@ public class CarpentersHatchBlock extends CoverableBlock {
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-            BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+            @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
         if (level.isClientSide()) {
             return;
         }
@@ -261,12 +263,12 @@ public class CarpentersHatchBlock extends CoverableBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return Shapes.empty();
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return !state.getValue(WATERLOGGED);
     }
 

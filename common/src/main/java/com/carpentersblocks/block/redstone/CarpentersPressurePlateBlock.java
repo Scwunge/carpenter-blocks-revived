@@ -1,5 +1,6 @@
 package com.carpentersblocks.block.redstone;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
@@ -79,7 +80,8 @@ public class CarpentersPressurePlateBlock extends SidedRedstoneBlock {
     // Pressing
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+            InsideBlockEffectApplier effects, boolean precise) {
         if (!level.isClientSide() && !state.getValue(POWERED) && pressed(state, level, pos)) {
             setPowerState(level, pos, state.setValue(POWERED, true));
             click(level, pos, entity instanceof Player player ? player : null,

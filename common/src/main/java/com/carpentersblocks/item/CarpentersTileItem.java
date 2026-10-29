@@ -52,6 +52,6 @@ public class CarpentersTileItem extends Item {
             level.addFreshEntity(tile);
             stack.consume(1, player);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 }

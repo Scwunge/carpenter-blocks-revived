@@ -1,5 +1,7 @@
 package com.carpentersblocks.block.coverable;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
@@ -118,9 +120,10 @@ public final class AttributeItems {
     @Nullable
     public static DyeColor anyDyeFor(ItemStack stack) {
         DyeColor color = null;
-        if (stack.getItem() instanceof DyeItem dyeItem) {
-            color = dyeItem.getDyeColor();
-        } else {
+        if (stack.getItem() instanceof DyeItem) {
+            color = stack.get(DataComponents.DYE);
+        }
+        if (color == null) {
             for (DyeColor candidate : DyeColor.values()) {
                 if (stack.is(dyeTag(candidate))) {
                     color = candidate;
@@ -147,6 +150,6 @@ public final class AttributeItems {
 
     /** Item to drop when a dye is removed. */
     public static ItemStack dyeDrop(DyeColor dye) {
-        return new ItemStack(DyeItem.byColor(dye));
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dye.getName() + "_dye")));
     }
 }

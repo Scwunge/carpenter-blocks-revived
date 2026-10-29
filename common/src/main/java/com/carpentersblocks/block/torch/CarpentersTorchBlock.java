@@ -126,7 +126,7 @@ public class CarpentersTorchBlock extends SidedBlock {
             Vector3f head = TorchGeometry.head(state.getValue(TYPE), state.getValue(FACING));
             level.playSound(null, pos.getX() + head.x, pos.getY() + head.y, pos.getZ() + head.z,
                     SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F,
-                    2.6F + (level.random.nextFloat() - level.random.nextFloat()) * 0.8F);
+                    2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
         }
         level.setBlock(pos, state.setValue(FLAME, flame), Block.UPDATE_ALL);
     }

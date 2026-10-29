@@ -1,5 +1,6 @@
 package com.carpentersblocks.block;
 
+import net.minecraft.world.entity.LivingEntity;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
@@ -64,12 +65,12 @@ public class CarpentersBlockBlock extends CoverableBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return state.getValue(SOLID) ? state.getValue(SHAPE).shape() : Shapes.empty();
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return !state.getValue(SOLID);
     }
 
@@ -93,10 +94,10 @@ public class CarpentersBlockBlock extends CoverableBlock {
 
     /** Only slabs hold water, like vanilla slabs. */
     @Override
-    public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state,
+    public boolean canPlaceLiquid(@Nullable LivingEntity user, BlockGetter level, BlockPos pos, BlockState state,
             Fluid fluid) {
         return state.getValue(SHAPE) != FrameShape.FULL
-                && super.canPlaceLiquid(player, level, pos, state, fluid);
+                && super.canPlaceLiquid(user, level, pos, state, fluid);
     }
 
     @Override
@@ -142,7 +143,7 @@ public class CarpentersBlockBlock extends CoverableBlock {
         for (Direction face : Direction.values()) {
             BlockState cover = data.coverFor(face);
             if (cover == null
-                    || shape.coversFace(face) && !cover.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) {
+                    || shape.coversFace(face) && !cover.isSolidRender()) {
                 solid = false;
                 break;
             }

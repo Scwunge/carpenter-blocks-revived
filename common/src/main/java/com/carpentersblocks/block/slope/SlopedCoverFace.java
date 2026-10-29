@@ -5,7 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.SnowyDirtBlock;
+import net.minecraft.world.level.block.SnowyBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -17,7 +17,7 @@ import com.carpentersblocks.CarpentersBlocks;
  */
 public final class SlopedCoverFace {
 
-    /** Covers that show their top on upward slopes, like grass; anything extending SnowyDirtBlock counts too. */
+    /** Covers that show their top on upward slopes, like grass; anything extending SnowyBlock counts too. */
     public static final TagKey<Block> SLOPE_TOP_COVERS = TagKey.create(Registries.BLOCK,
             CarpentersBlocks.id("slope_top_covers"));
 
@@ -43,7 +43,7 @@ public final class SlopedCoverFace {
         } else if (!wedge && cover.getBlock() instanceof HorizontalDirectionalBlock) {
             face = Direction.UP;
         }
-        if (positive && (cover.is(SLOPE_TOP_COVERS) || cover.getBlock() instanceof SnowyDirtBlock)) {
+        if (positive && (cover.is(SLOPE_TOP_COVERS) || cover.getBlock() instanceof SnowyBlock)) {
             face = Direction.UP;
         }
         return face;

@@ -172,7 +172,7 @@ public final class ModContent {
                         if (variants == null) {
                             output.accept(item);
                         } else {
-                            variants.get().forEach(output::accept);
+                            variants.get().forEach(stack -> output.accept(stack));
                         }
                     }
                 })

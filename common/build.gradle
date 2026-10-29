@@ -5,6 +5,8 @@ plugins {
 // Common code compiles against vanilla only; it stays loader-agnostic
 neoForge {
     neoFormVersion = rootProject.neo_form_version
+    // The loaders widen the same members at runtime: NeoForge from this file, Fabric API from its own
+    accessTransformers.from 'src/main/resources/META-INF/accesstransformer.cfg'
 }
 
 sourceSets.main.java {

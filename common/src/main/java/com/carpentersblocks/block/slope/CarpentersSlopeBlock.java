@@ -134,7 +134,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         if (!state.getValue(SOLID)) {
             return Shapes.empty();
         }
@@ -148,7 +148,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return !state.getValue(SOLID);
     }
 
@@ -344,7 +344,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
         boolean solid = true;
         for (Direction face : Direction.values()) {
             BlockState cover = data.coverFor(face);
-            if (cover == null || !cover.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) {
+            if (cover == null || !cover.isSolidRender()) {
                 solid = false;
                 break;
             }
@@ -355,7 +355,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     // Item
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
         return SlopeItem.stack(this, SlopeKind.of(state.getValue(SLOPE)));
     }
 

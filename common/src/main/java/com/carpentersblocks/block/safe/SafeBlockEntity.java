@@ -1,5 +1,9 @@
 package com.carpentersblocks.block.safe;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.entity.ContainerUser;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -68,7 +72,7 @@ public class SafeBlockEntity extends CoverableBlockEntity implements WorldlyCont
         protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int count, int openCount) {}
 
         @Override
-        protected boolean isOwnContainer(Player player) {
+        public boolean isOwnContainer(Player player) {
             return player.containerMenu instanceof ChestMenu menu && menu.getContainer() == SafeBlockEntity.this;
         }
     };
@@ -205,16 +209,17 @@ public class SafeBlockEntity extends CoverableBlockEntity implements WorldlyCont
     }
 
     @Override
-    public void startOpen(Player player) {
-        if (!remove && !player.isSpectator() && level != null) {
-            openers.incrementOpeners(player, level, worldPosition, getBlockState());
+    public void startOpen(ContainerUser user) {
+        if (!remove && !user.getLivingEntity().isSpectator() && level != null) {
+            openers.incrementOpeners(user.getLivingEntity(), level, worldPosition, getBlockState(),
+                    user.getContainerInteractionRange());
         }
     }
 
     @Override
-    public void stopOpen(Player player) {
-        if (!remove && !player.isSpectator() && level != null) {
-            openers.decrementOpeners(player, level, worldPosition, getBlockState());
+    public void stopOpen(ContainerUser user) {
+        if (!remove && !user.getLivingEntity().isSpectator() && level != null) {
+            openers.decrementOpeners(user.getLivingEntity(), level, worldPosition, getBlockState());
         }
     }
 
@@ -266,26 +271,27 @@ public class SafeBlockEntity extends CoverableBlockEntity implements WorldlyCont
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        ContainerHelper.saveAllItems(tag, items, true, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        ContainerHelper.saveAllItems(output, items, true);
         if (hasUpgrade()) {
-            tag.put(TAG_UPGRADE, upgrade.save(registries));
+            storeStack(output, TAG_UPGRADE, upgrade);
         }
-        tag.putString(TAG_AUTOMATION, automation.getSerializedName());
+        output.putString(TAG_AUTOMATION, automation.getSerializedName());
     }
 
     /** Reads the safe's own data before the covers, whose loading asks the client to redraw the safe. */
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        upgrade = ItemStack.parseOptional(registries, tag.getCompound(TAG_UPGRADE));
-        automation = SafeAutomation.byName(tag.getString(TAG_AUTOMATION));
-        if (tag.contains(TAG_ITEMS)) {
+    protected void loadAdditional(ValueInput input) {
+        upgrade = readStack(input, TAG_UPGRADE);
+        automation = SafeAutomation.byName(input.getStringOr(TAG_AUTOMATION, ""));
+        // Update packets leave the items out, so the client keeps none rather than clearing them
+        if (input.list(TAG_ITEMS, ItemStackWithSlot.CODEC).isPresent()) {
             items.clear();
-            ContainerHelper.loadAllItems(tag, items, registries);
+            ContainerHelper.loadAllItems(input, items);
         }
-        capacity = tag.contains(TAG_CAPACITY) ? tag.getInt(TAG_CAPACITY) : computeCapacity();
-        super.loadAdditional(tag, registries);
+        capacity = input.getIntOr(TAG_CAPACITY, computeCapacity());
+        super.loadAdditional(input);
     }
 
     /** Clients get how full the safe is, not what is in it. */

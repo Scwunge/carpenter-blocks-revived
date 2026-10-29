@@ -147,7 +147,7 @@ public class CarpentersSafeBlock extends CoverableBlock {
     }
 
     private static void message(Player player, String key) {
-        player.displayClientMessage(Component.translatable("message." + CarpentersBlocks.MOD_ID + "." + key), false);
+        player.sendSystemMessage(Component.translatable("message." + CarpentersBlocks.MOD_ID + "." + key));
     }
 
     // Hammer: only the owner may turn, lock or change automation
@@ -207,12 +207,9 @@ public class CarpentersSafeBlock extends CoverableBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        boolean removed = !state.is(newState.getBlock());
-        super.onRemove(state, level, pos, newState, movedByPiston);
-        if (removed) {
-            level.updateNeighbourForOutputSignal(pos, this);
-        }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, this);
     }
 
     // Comparators read how full it is, as a chest
@@ -223,7 +220,7 @@ public class CarpentersSafeBlock extends CoverableBlock {
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
     }
 

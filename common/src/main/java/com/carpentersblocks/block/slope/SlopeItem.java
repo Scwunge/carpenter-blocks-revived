@@ -1,5 +1,6 @@
 package com.carpentersblocks.block.slope;
 
+import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,7 +38,7 @@ public class SlopeItem extends BlockItem {
     }
 
     @Override
-    public String getDescriptionId(ItemStack stack) {
-        return getDescriptionId() + "." + kind(stack).getSerializedName();
+    public Component getName(ItemStack stack) {
+        return Component.translatable(getDescriptionId() + "." + kind(stack).getSerializedName());
     }
 }

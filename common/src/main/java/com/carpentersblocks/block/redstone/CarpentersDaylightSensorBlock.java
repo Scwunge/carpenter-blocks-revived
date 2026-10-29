@@ -1,5 +1,7 @@
 package com.carpentersblocks.block.redstone;
 
+import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
@@ -103,7 +105,7 @@ public class CarpentersDaylightSensorBlock extends SidedRedstoneBlock {
             return;
         }
         int skylight = level.getBrightness(LightLayer.SKY, pos) - level.getSkyDarken();
-        int reading = state.getValue(SENSITIVITY).reading(state.getValue(FACING), skylight, level.getSunAngle(1.0F),
+        int reading = state.getValue(SENSITIVITY).reading(state.getValue(FACING), skylight, level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, pos) * Mth.DEG_TO_RAD,
                 level.isThundering());
         if (reading != state.getValue(READING)) {
             setPowerState(level, pos, state.setValue(READING, reading));

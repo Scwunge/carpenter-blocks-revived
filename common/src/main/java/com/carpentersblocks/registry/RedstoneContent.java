@@ -26,15 +26,15 @@ public final class RedstoneContent {
         // Hardness as their vanilla counterparts; the switches have nothing to stand on, as vanilla's
         if (CBConfig.enableButton) {
             CARPENTERS_BUTTON = ModContent.block(registrar, "carpenters_button",
-                    new CarpentersButtonBlock(CoverableBlock.baseProperties().noCollission().strength(0.5F)), true);
+                    new CarpentersButtonBlock(CoverableBlock.baseProperties().noCollision().strength(0.5F)), true);
         }
         if (CBConfig.enableLever) {
             CARPENTERS_LEVER = ModContent.block(registrar, "carpenters_lever",
-                    new CarpentersLeverBlock(CoverableBlock.baseProperties().noCollission().strength(0.5F)), true);
+                    new CarpentersLeverBlock(CoverableBlock.baseProperties().noCollision().strength(0.5F)), true);
         }
         if (CBConfig.enablePressurePlate) {
             CARPENTERS_PRESSURE_PLATE = ModContent.block(registrar, "carpenters_pressure_plate",
-                    new CarpentersPressurePlateBlock(CoverableBlock.baseProperties().noCollission().strength(0.5F)),
+                    new CarpentersPressurePlateBlock(CoverableBlock.baseProperties().noCollision().strength(0.5F)),
                     true);
         }
         if (CBConfig.enableDaylightSensor) {

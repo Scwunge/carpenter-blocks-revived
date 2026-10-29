@@ -1,5 +1,7 @@
 package com.carpentersblocks.block.barrier;
 
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 
 import net.minecraft.core.Direction;
@@ -119,7 +121,7 @@ public class CarpentersGateBlock extends CoverableBlock {
 
     /** A wind charge swings the gate, as vanilla's fence gates. */
     @Override
-    protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
+    protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
         if (!level.isClientSide() && explosion.canTriggerBlocks() && !state.getValue(POWERED)) {
             setGate(level, pos, state.setValue(OPEN, !state.getValue(OPEN)), null, true);
@@ -137,8 +139,8 @@ public class CarpentersGateBlock extends CoverableBlock {
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-            BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+            @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
         if (level.isClientSide()) {
             return;
         }
@@ -205,12 +207,12 @@ public class CarpentersGateBlock extends CoverableBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return Shapes.empty();
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return !state.getValue(WATERLOGGED);
     }
 

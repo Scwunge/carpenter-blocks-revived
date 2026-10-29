@@ -1,5 +1,8 @@
 package com.carpentersblocks.block.barrier;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -201,9 +204,9 @@ public class CarpentersBarrierBlock extends CoverableBlock {
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        state = super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+            Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+        state = super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
         BooleanProperty connection = CONNECTIONS.get(direction);
         return connection == null ? state
                 : state.setValue(connection, connectsTo(level, neighborPos, direction, state.getValue(POST)));
@@ -230,12 +233,12 @@ public class CarpentersBarrierBlock extends CoverableBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return Shapes.empty();
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return !state.getValue(WATERLOGGED);
     }
 

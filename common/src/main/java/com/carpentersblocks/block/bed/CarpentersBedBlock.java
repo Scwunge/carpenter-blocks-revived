@@ -1,5 +1,12 @@
 package com.carpentersblocks.block.bed;
 
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.attribute.BedRule;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -10,7 +17,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -129,7 +135,7 @@ public class CarpentersBedBlock extends CoverableBlock {
         BlockPos head = pos.relative(state.getValue(FACING));
         boolean water = level.getFluidState(head).getType() == Fluids.WATER;
         level.setBlock(head, state.setValue(PART, BedPart.HEAD).setValue(WATERLOGGED, water), Block.UPDATE_ALL);
-        level.blockUpdated(pos, Blocks.AIR);
+        level.updateNeighborsAt(pos, Blocks.AIR);
         state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
         CoverableBlockEntity be = blockEntity(level, head);
         if (be != null && placer instanceof Player player) {
@@ -139,9 +145,9 @@ public class CarpentersBedBlock extends CoverableBlock {
 
     /** A half without its other half goes, as vanilla's; the foot follows the head's occupancy. */
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        state = super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+            Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+        state = super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
         if (direction == toOtherHalf(state)) {
             return neighborState.is(this) && neighborState.getValue(PART) != state.getValue(PART)
                     ? state.setValue(OCCUPIED, neighborState.getValue(OCCUPIED))
@@ -172,7 +178,7 @@ public class CarpentersBedBlock extends CoverableBlock {
 
     /** The bed stands on legs, so it hides none of the faces around it (the floor under it least of all). */
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return Shapes.empty();
     }
 
@@ -198,7 +204,9 @@ public class CarpentersBedBlock extends CoverableBlock {
                 return;
             }
         }
-        if (!BedBlock.canSetSpawn(level)) {
+        BedRule rule = level.environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, pos);
+        if (rule.explodes()) {
+            rule.errorMessage().ifPresent(player::sendOverlayMessage);
             level.removeBlock(pos, false);
             BlockPos foot = pos.relative(toOtherHalf(state));
             if (level.getBlockState(foot).is(this)) {
@@ -209,12 +217,12 @@ public class CarpentersBedBlock extends CoverableBlock {
                     Level.ExplosionInteraction.BLOCK);
         } else if (state.getValue(OCCUPIED)) {
             if (!kickVillagerOutOfBed(level, pos)) {
-                player.displayClientMessage(Component.translatable("block.minecraft.bed.occupied"), true);
+                player.sendOverlayMessage(Component.translatable("block.minecraft.bed.occupied"));
             }
         } else {
             player.startSleepInBed(pos).ifLeft(problem -> {
-                if (problem.getMessage() != null) {
-                    player.displayClientMessage(problem.getMessage(), true);
+                if (problem.message() != null) {
+                    player.sendOverlayMessage(problem.message());
                 }
             });
         }
@@ -310,15 +318,13 @@ public class CarpentersBedBlock extends CoverableBlock {
 
     /** The foot drops the blanket's dye, so a broken bed gives it back once. */
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !isHead(state)) {
-            CoverableBlockEntity be = blockEntity(level, pos);
-            DyeColor dye = be == null ? null : blanket(be);
-            if (dye != null) {
-                popResource(level, pos, AttributeItems.dyeDrop(dye));
-            }
+    public List<ItemStack> removalDrops(BlockState state, CoverableBlockEntity be) {
+        List<ItemStack> drops = new ArrayList<>(super.removalDrops(state, be));
+        DyeColor dye = isHead(state) ? null : blanket(be);
+        if (dye != null) {
+            drops.add(AttributeItems.dyeDrop(dye));
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        return drops;
     }
 
     // Rendering inputs

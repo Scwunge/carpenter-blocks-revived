@@ -1,5 +1,7 @@
 package com.carpentersblocks.block.door;
 
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.server.level.ServerLevel;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashSet;
@@ -208,7 +210,7 @@ public class CarpentersGarageDoorBlock extends CoverableBlock {
                     return other;
                 }
             }
-            if (at.getY() <= level.getMinBuildHeight() + 1 || !level.getBlockState(at.below()).isAir()) {
+            if (at.getY() <= level.getMinY() + 1 || !level.getBlockState(at.below()).isAir()) {
                 return null;
             }
             at = at.below();
@@ -228,7 +230,7 @@ public class CarpentersGarageDoorBlock extends CoverableBlock {
     private static void fillBelow(Level level, BlockPos pos, BlockState state) {
         CoverableBlockEntity source = blockEntity(level, pos);
         BlockState piece = state.setValue(HOST, false);
-        for (BlockPos at = pos.below(); at.getY() >= level.getMinBuildHeight() && level.getBlockState(at).canBeReplaced()
+        for (BlockPos at = pos.below(); at.getY() >= level.getMinY() && level.getBlockState(at).canBeReplaced()
                 && canHangAt(level, at); at = at.below()) {
             boolean water = level.getFluidState(at).getType() == Fluids.WATER;
             level.setBlock(at, piece.setValue(WATERLOGGED, water), Block.UPDATE_ALL);
@@ -246,7 +248,7 @@ public class CarpentersGarageDoorBlock extends CoverableBlock {
      * {@code destroyInDirection}. Pieces above may drop the door when {@code drop} is set; pieces below never do.
      */
     private void destroyColumn(Level level, BlockPos pos, boolean drop) {
-        for (BlockPos at = pos.above(); at.getY() < level.getMaxBuildHeight(); at = at.above()) {
+        for (BlockPos at = pos.above(); at.getY() < level.getMaxY() + 1; at = at.above()) {
             BlockState state = level.getBlockState(at);
             if (state.is(this)) {
                 level.destroyBlock(at, drop);
@@ -254,7 +256,7 @@ public class CarpentersGarageDoorBlock extends CoverableBlock {
                 break;
             }
         }
-        for (BlockPos at = pos.below(); at.getY() >= level.getMinBuildHeight(); at = at.below()) {
+        for (BlockPos at = pos.below(); at.getY() >= level.getMinY(); at = at.below()) {
             BlockState state = level.getBlockState(at);
             if (state.is(this)) {
                 level.destroyBlock(at, false);
@@ -274,11 +276,9 @@ public class CarpentersGarageDoorBlock extends CoverableBlock {
 
     /** An explosion takes the entire column, as the original. */
     @Override
-    public void wasExploded(Level level, BlockPos pos, Explosion explosion) {
+    public void wasExploded(ServerLevel level, BlockPos pos, Explosion explosion) {
         super.wasExploded(level, pos, explosion);
-        if (!level.isClientSide()) {
-            destroyColumn(level, pos, true);
-        }
+        destroyColumn(level, pos, true);
     }
 
     /** Rolled-up pieces can't be blown apart, as the original gave them bedrock's resistance. */
@@ -326,7 +326,7 @@ public class CarpentersGarageDoorBlock extends CoverableBlock {
 
     /** A wind charge rolls the whole door up or down, once however many pieces it reaches; a rigid door stays put. */
     @Override
-    protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
+    protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
         if (!level.isClientSide() && !state.getValue(RIGID) && !state.getValue(POWERED)) {
             Set<BlockPos> pieces = pieces(level, pos, state);
@@ -339,8 +339,8 @@ public class CarpentersGarageDoorBlock extends CoverableBlock {
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-            BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+            @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
         if (level.isClientSide()) {
             return;
         }
@@ -420,12 +420,12 @@ public class CarpentersGarageDoorBlock extends CoverableBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return Shapes.empty();
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return !state.getValue(WATERLOGGED);
     }
 
