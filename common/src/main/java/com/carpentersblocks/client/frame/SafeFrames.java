@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import com.carpentersblocks.CarpentersBlocks;
+import com.carpentersblocks.client.CoverTint;
 import com.carpentersblocks.block.barrier.Box;
 import com.carpentersblocks.block.safe.CarpentersSafeBlock;
 import com.carpentersblocks.block.safe.SafeBlockEntity;
@@ -59,7 +60,7 @@ public final class SafeFrames {
                         (float) b.y2() / 16, (float) b.z2() / 16, SOLID);
             }
             for (Box box : SafeGeometry.metal(open)) {
-                FixedQuads.box(mesh, box.facing(facing), safe.panel().texture(), FixedQuads.WHITE);
+                FixedQuads.box(mesh, box.facing(facing), safe.panel().texture(), FixedQuads.NO_TINT);
             }
 
             TextureAtlasSprite light = FixedQuads.sprite(LIGHT);
@@ -75,19 +76,14 @@ public final class SafeFrames {
 
     private static void light(FrameMesh mesh, Box box, TextureAtlasSprite sprite, boolean lit, int active,
             int inactive) {
-        int color = abgr(lit ? active : inactive);
+        int tint = CoverTint.color(lit ? active : inactive);
         for (Direction face : Direction.values()) {
-            var quad = FixedQuads.face(box, face, sprite, color);
+            var quad = FixedQuads.face(box, face, sprite, tint);
             if (lit) {
                 mesh.fixedEmissive(quad);
             } else {
                 mesh.fixed(quad);
             }
         }
-    }
-
-    /** An opaque RGB color as a vertex's packed ABGR color. */
-    private static int abgr(int rgb) {
-        return 0xFF000000 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | (rgb >> 16 & 0xFF);
     }
 }

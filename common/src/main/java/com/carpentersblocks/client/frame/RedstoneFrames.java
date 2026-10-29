@@ -32,7 +32,7 @@ public final class RedstoneFrames {
     private static final Identifier LAPIS = Identifier.withDefaultNamespace("block/lapis_block");
     private static final Identifier REDSTONE = Identifier.withDefaultNamespace("block/redstone_block");
 
-    private static final int WHITE = FixedQuads.WHITE;
+    private static final int WHITE = FixedQuads.NO_TINT;
     /** The original dimmed an idle sensor's redstone to half brightness. */
     private static final int DIM = 0xFF808080;
 
@@ -55,7 +55,7 @@ public final class RedstoneFrames {
                     state.getValue(CarpentersLeverBlock.POWERED));
             // The stick's end (u 7-9, v 6-8) on its foot and tip, its length (v 6-16) on the sides
             for (BakedQuad quad : FixedQuads.stick(corners, LEVER, new float[] { 7, 6, 9, 8 },
-                    new float[] { 7, 6, 9, 16 }, FixedQuads.WHITE)) {
+                    new float[] { 7, 6, 9, 16 }, FixedQuads.NO_TINT)) {
                 mesh.fixed(quad);
             }
         }

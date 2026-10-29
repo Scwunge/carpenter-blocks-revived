@@ -65,7 +65,7 @@ public final class BedFrames {
                     TextureAtlasSprite sprite = FixedQuads.sprite(texture(fabric.fabric(), look.blanket()));
                     Box b = fabric.box().facing(facing);
                     for (Direction face : Direction.values()) {
-                        mesh.fixed(FixedQuads.face(b, face, sprite, FixedQuads.WHITE));
+                        mesh.fixed(FixedQuads.face(b, face, sprite, FixedQuads.NO_TINT));
                     }
                 }
             }
@@ -95,7 +95,7 @@ public final class BedFrames {
                 uv[i] = FrameMesh.project(corners[i], face == Direction.UP ? Direction.DOWN : face);
                 turn(corners[i], facing);
             }
-            mesh.fixed(FixedQuads.bake(corners, uv, sprite, FixedQuads.WHITE));
+            mesh.fixed(FixedQuads.bake(corners, uv, sprite, FixedQuads.NO_TINT));
         }
     }
 
@@ -112,7 +112,7 @@ public final class BedFrames {
                 uv[i] = new float[] { (float) t[0] / TEMPLATE_WIDTH, (float) t[1] / TEMPLATE_HEIGHT };
                 turn(p, facing);
             }
-            mesh.fixed(FixedQuads.bake(corners, uv, template, FixedQuads.WHITE));
+            mesh.fixed(FixedQuads.bake(corners, uv, template, FixedQuads.NO_TINT));
         }
     }
 

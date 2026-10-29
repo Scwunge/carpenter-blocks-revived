@@ -14,8 +14,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.inventory.RecipeBookType;
 
 import org.jetbrains.annotations.Nullable;
@@ -140,7 +144,7 @@ public final class AutoShots {
             mc.setScreen(screens.get(arg).apply(mc.screen));
         } else if (line.startsWith("hud ")) {
             mc.options.hideGui = !arg.equals("on");
-            mc.getToasts().clear(); // the tutorial and recipe toasts would cover the top right
+            mc.getToastManager().clear(); // the tutorial and recipe toasts would cover the top right
         } else if (line.startsWith("mouse ")) {
             move(mc, arg);
         } else if (line.startsWith("click ")) {
@@ -148,18 +152,21 @@ public final class AutoShots {
             press(mc, GLFW.GLFW_PRESS);
             press(mc, GLFW.GLFW_RELEASE);
         } else if (line.startsWith("type ")) {
-            Method charTyped = mc.keyboardHandler.getClass().getDeclaredMethod("charTyped", long.class, int.class,
-                    int.class);
+            Method charTyped = mc.keyboardHandler.getClass().getDeclaredMethod("charTyped", long.class,
+                    CharacterEvent.class);
             charTyped.setAccessible(true);
             for (int codePoint : arg.codePoints().toArray()) {
-                charTyped.invoke(mc.keyboardHandler, mc.getWindow().getWindow(), codePoint, 0);
+                charTyped.invoke(mc.keyboardHandler, mc.getWindow().handle(), new CharacterEvent(codePoint));
             }
         } else if (line.startsWith("key ")) {
             int key = InputConstants.getKey("key.keyboard." + arg).getValue();
-            mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, GLFW.GLFW_PRESS, 0);
-            mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, GLFW.GLFW_RELEASE, 0);
+            Method keyPress = mc.keyboardHandler.getClass().getDeclaredMethod("keyPress", long.class, int.class,
+                    KeyEvent.class);
+            keyPress.setAccessible(true);
+            keyPress.invoke(mc.keyboardHandler, mc.getWindow().handle(), GLFW.GLFW_PRESS, new KeyEvent(key, 0, 0));
+            keyPress.invoke(mc.keyboardHandler, mc.getWindow().handle(), GLFW.GLFW_RELEASE, new KeyEvent(key, 0, 0));
         } else if (line.startsWith("shot ")) {
-            Screenshot.grab(mc.gameDirectory, arg + ".png", mc.getMainRenderTarget(),
+            Screenshot.grab(mc.gameDirectory, arg + ".png", mc.getMainRenderTarget(), 1,
                     message -> LOGGER.info("autoshots: {}", message.getString()));
             wait = 2;
         } else {
@@ -176,14 +183,15 @@ public final class AutoShots {
         Method onMove = mc.mouseHandler.getClass().getDeclaredMethod("onMove", long.class, double.class,
                 double.class);
         onMove.setAccessible(true);
-        onMove.invoke(mc.mouseHandler, window.getWindow(), x, y);
+        onMove.invoke(mc.mouseHandler, window.handle(), x, y);
     }
 
     private static void press(Minecraft mc, int action) throws ReflectiveOperationException {
-        Method onPress = mc.mouseHandler.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class,
-                int.class);
-        onPress.setAccessible(true);
-        onPress.invoke(mc.mouseHandler, mc.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT, action, 0);
+        Method onButton = mc.mouseHandler.getClass().getDeclaredMethod("onButton", long.class,
+                MouseButtonInfo.class, int.class);
+        onButton.setAccessible(true);
+        onButton.invoke(mc.mouseHandler, mc.getWindow().handle(), new MouseButtonInfo(GLFW.GLFW_MOUSE_BUTTON_LEFT, 0),
+                action);
     }
 
     private static void command(Minecraft mc, String command) {
@@ -192,7 +200,7 @@ public final class AutoShots {
         server.execute(() -> {
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
             if (player != null) {
-                server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4),
+                server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER),
                         command);
             }
         });

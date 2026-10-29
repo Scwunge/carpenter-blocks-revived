@@ -91,7 +91,7 @@ public final class DoorFrames {
         for (DoorParts.Pane pane : parts.panes()) {
             TextureAtlasSprite sprite = FixedQuads.sprite(pane.texture());
             for (Direction face : new Direction[] { pane.normal(), pane.normal().getOpposite() }) {
-                var quad = FixedQuads.face(pane.plane(), face, sprite, FixedQuads.WHITE);
+                var quad = FixedQuads.face(pane.plane(), face, sprite, FixedQuads.NO_TINT);
                 if (CBConfig.enableAlphaPanes) {
                     mesh.fixedTranslucent(quad);
                 } else {
@@ -116,7 +116,7 @@ public final class DoorFrames {
             for (int i = 0; i < 4; ++i) {
                 uv[i] = FrameMesh.project(new Vector3f(corners[i]).sub(ox, oy, oz), face);
             }
-            mesh.fixed(FixedQuads.bake(corners, uv, sprite, FixedQuads.WHITE));
+            mesh.fixed(FixedQuads.bake(corners, uv, sprite, FixedQuads.NO_TINT));
         }
     }
 }

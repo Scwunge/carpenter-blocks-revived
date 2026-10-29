@@ -12,19 +12,18 @@ import com.carpentersblocks.fabric.mixin.AxeItemAccessor;
 import com.carpentersblocks.platform.Platform;
 
 /**
- * Fabric lookups: fire values from Fabric's flammability registry (which falls back to vanilla's). Fabric's names
- * follow Yarn: its burn chance is vanilla's ignite odds and its spread chance is vanilla's burn odds.
+ * Fabric lookups: fire values from Fabric's flammability registry (which falls back to vanilla's).
  */
 public final class FabricPlatform implements Platform {
 
     @Override
     public int flammability(BlockState state, BlockGetter level, BlockPos pos, Direction face) {
-        return FlammableBlockRegistry.getDefaultInstance().get(state.getBlock()).getSpreadChance();
+        return FlammableBlockRegistry.getDefaultInstance().get(state.getBlock()).getBurnOdds();
     }
 
     @Override
     public int fireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction face) {
-        return FlammableBlockRegistry.getDefaultInstance().get(state.getBlock()).getBurnChance();
+        return FlammableBlockRegistry.getDefaultInstance().get(state.getBlock()).getIgniteOdds();
     }
 
     /** Reads vanilla's strippables, which Fabric's StrippableBlockRegistry adds to. */

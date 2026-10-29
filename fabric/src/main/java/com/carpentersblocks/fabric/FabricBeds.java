@@ -1,7 +1,7 @@
 package com.carpentersblocks.fabric;
 
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
-import net.minecraft.world.InteractionResult;
+import net.fabricmc.fabric.api.util.EventResult;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -17,7 +17,7 @@ final class FabricBeds {
 
     static void register() {
         EntitySleepEvents.ALLOW_BED.register((entity, sleepingPos, state, vanillaResult) ->
-                state.getBlock() instanceof CarpentersBedBlock ? InteractionResult.SUCCESS : InteractionResult.PASS);
+                state.getBlock() instanceof CarpentersBedBlock ? EventResult.ALLOW : EventResult.PASS);
 
         EntitySleepEvents.MODIFY_SLEEPING_DIRECTION.register((entity, sleepingPos, sleepingDirection) -> {
             BlockState state = entity.level().getBlockState(sleepingPos);

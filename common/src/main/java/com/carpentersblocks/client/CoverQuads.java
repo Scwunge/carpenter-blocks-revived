@@ -2,14 +2,11 @@ package com.carpentersblocks.client;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -21,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import com.carpentersblocks.block.barrier.Box;
 import com.carpentersblocks.block.coverable.ChiselDesigns;
@@ -29,32 +27,25 @@ import com.carpentersblocks.block.coverable.Overlay;
 import com.carpentersblocks.block.slope.SlopedCoverFace;
 import com.carpentersblocks.client.frame.FixedQuads;
 import com.carpentersblocks.client.frame.FrameMesh;
+import com.carpentersblocks.client.frame.Quads;
 
 /**
- * Builds the quads of a coverable block, shared by both loaders' model wrappers.
+ * Builds the quads of a coverable block, shared by both loaders' models.
  * <p>
  * The frame model supplies the geometry. Each frame quad is re-textured with the sprites the cover block shows on
  * that face, so grass sides, logs and the like keep their per-face textures and tinting. On top of that come the
  * overlay (grass, snow, ...) and the chisel design of the face's slot, as in the original's
- * {@code renderMultiTexturedSide}.
+ * {@code renderMultiTexturedSide}. Each quad carries the chunk layer it draws in: the cover quad's own, or those
+ * below for the frame and what goes over it.
  */
 public final class CoverQuads {
 
-    /** A quad to render, the face it is culled against, the chunk layer it belongs to, and whether it glows. */
-    public record Part(BakedQuad quad, @Nullable Direction cullFace, RenderType layer, boolean emissive) {
-        public Part(BakedQuad quad, @Nullable Direction cullFace, RenderType layer) {
-            this(quad, cullFace, layer, false);
-        }
-    }
-
     /** Layer of the bare frame, whose texture has transparent gaps. */
-    public static final RenderType FRAME_LAYER = RenderType.cutout();
+    public static final ChunkSectionLayer FRAME_LAYER = ChunkSectionLayer.CUTOUT;
     /** Overlays have transparent fringes. */
-    public static final RenderType OVERLAY_LAYER = RenderType.cutoutMipped();
+    public static final ChunkSectionLayer OVERLAY_LAYER = ChunkSectionLayer.CUTOUT;
     /** Chisel designs are drawn see-through over the cover, as on the original's alpha pass. */
-    public static final RenderType DESIGN_LAYER = RenderType.translucent();
-    /** See-through panes ({@code enableAlphaPanes}), as on the original's alpha pass. */
-    public static final RenderType PANE_LAYER = RenderType.translucent();
+    public static final ChunkSectionLayer DESIGN_LAYER = ChunkSectionLayer.TRANSLUCENT;
 
     /** Covers that show their top on upward slopes; see {@link SlopedCoverFace}. */
     public static final TagKey<Block> SLOPE_TOP_COVERS = SlopedCoverFace.SLOPE_TOP_COVERS;
@@ -63,94 +54,84 @@ public final class CoverQuads {
 
     private CoverQuads() {}
 
-    /**
-     * Quads for one cull face ({@code null} for unculled quads).
-     *
-     * @param layerOf resolves the chunk layer a cover block renders in; this differs between loaders
-     */
-    public static List<Part> build(BakedModel frame, BlockState state, @Nullable Direction cullFace,
-            @Nullable CoverData data, RandomSource random, Function<BlockState, RenderType> layerOf) {
+    /** Quads for one cull face ({@code null} for unculled quads) of a frame model from JSON. */
+    public static List<BakedQuad> build(BlockStateModel frame, @Nullable Direction cullFace, @Nullable CoverData data,
+            RandomSource random) {
         random.setSeed(SEED);
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        frame.collectParts(random, parts);
         List<FrameMesh.Quad> frameQuads = new ArrayList<>();
-        for (BakedQuad quad : frame.getQuads(state, cullFace, random)) {
+        for (BakedQuad quad : Quads.quads(parts, cullFace)) {
             frameQuads.add(new FrameMesh.Quad(quad, null));
         }
-        return build(frameQuads, cullFace, data, random, layerOf);
+        return build(frameQuads, cullFace, data, random);
     }
 
     /** Quads for one cull face of a code-built frame (see {@link FrameMesh}). */
-    public static List<Part> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
-            @Nullable CoverData data, RandomSource random, Function<BlockState, RenderType> layerOf) {
-        return build(frameQuads, cullFace, data, random, layerOf, true);
+    public static List<BakedQuad> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
+            @Nullable CoverData data, RandomSource random) {
+        return build(frameQuads, cullFace, data, random, true);
     }
 
     /** Quads of the rail slope fill: the base cover only, without side covers, as the original drew it. */
-    public static List<Part> buildFill(List<FrameMesh.Quad> frameQuads, @Nullable CoverData data,
-            RandomSource random, Function<BlockState, RenderType> layerOf) {
-        return build(frameQuads, null, data, random, layerOf, false);
+    public static List<BakedQuad> buildFill(List<FrameMesh.Quad> frameQuads, @Nullable CoverData data,
+            RandomSource random) {
+        return build(frameQuads, null, data, random, false);
     }
 
-    private static List<Part> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
-            @Nullable CoverData data, RandomSource random, Function<BlockState, RenderType> layerOf,
-            boolean sideCovers) {
+    private static List<BakedQuad> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
+            @Nullable CoverData data, RandomSource random, boolean sideCovers) {
+        List<BakedQuad> quads = new ArrayList<>(frameQuads.size() * 2);
         if (data == null || data.isEmpty()) {
-            List<Part> parts = new ArrayList<>(frameQuads.size());
             for (FrameMesh.Quad frameQuad : frameQuads) {
-                parts.add(new Part(frameQuad.quad(), cullFace, frameQuad.translucent() ? PANE_LAYER : FRAME_LAYER,
-                        frameQuad.emissive()));
+                quads.add(frameQuad.quad());
             }
-            return parts;
+            return quads;
         }
 
-        List<Part> parts = new ArrayList<>(frameQuads.size() * 2);
         for (FrameMesh.Quad meshQuad : frameQuads) {
             if (meshQuad.fixed()) {
-                parts.add(new Part(meshQuad.quad(), cullFace, meshQuad.translucent() ? PANE_LAYER : FRAME_LAYER,
-                        meshQuad.emissive()));
+                quads.add(meshQuad.quad());
                 continue;
             }
             BakedQuad frameQuad = meshQuad.quad();
-            addSlot(parts, frameQuad, meshQuad.sloped(), cullFace, data, CoverData.BASE, random, layerOf);
+            addSlot(quads, frameQuad, meshQuad.sloped(), data, CoverData.BASE, random);
 
-            int side = frameQuad.getDirection().get3DDataValue();
+            int side = frameQuad.direction().get3DDataValue();
             if (sideCovers && meshQuad.sloped() == null && data.hasCover(side)) {
-                addSideCover(parts, frameQuad, cullFace, data, side, random, layerOf);
+                addSideCover(quads, frameQuad, cullFace, data, side, random);
             }
         }
-
-        return parts;
+        return quads;
     }
 
     /** One frame quad drawn with the cover, overlay and chisel design of a slot, as the original's {@code renderSide}. */
-    private static void addSlot(List<Part> parts, BakedQuad frameQuad, @Nullable FrameMesh.Sloped sloped,
-            @Nullable Direction cullFace, CoverData data, int slot, RandomSource random,
-            Function<BlockState, RenderType> layerOf) {
-        Direction face = frameQuad.getDirection();
+    private static void addSlot(List<BakedQuad> quads, BakedQuad frameQuad, @Nullable FrameMesh.Sloped sloped,
+            CoverData data, int slot, RandomSource random) {
+        Direction face = frameQuad.direction();
         BlockState cover = data.cover(slot);
         boolean dyed = data.dye(slot) != null;
 
         // Cover (or bare frame)
         if (cover == null) {
-            parts.add(new Part(dyed ? retexture(frameQuad, frameQuad.getSprite(), CoverTint.dye(slot)) : frameQuad,
-                    cullFace, FRAME_LAYER));
+            quads.add(dyed ? Quads.withTint(frameQuad, CoverTint.dye(slot)) : frameQuad);
         } else {
             Direction spriteFace = sloped == null ? face : slopedFace(cover, sloped);
-            addCover(parts, frameQuad, spriteFace, cullFace, cover, slot, dyed, random, layerOf.apply(cover));
+            addCover(quads, frameQuad, spriteFace, cover, slot, dyed, random);
         }
 
         // Overlay
         Overlay overlay = data.overlay(slot);
         Identifier overlayTexture = overlay == null ? null : overlay.texture(face);
         if (overlayTexture != null) {
-            parts.add(new Part(retexture(frameQuad, sprite(overlayTexture),
-                    overlay.tinted() ? CoverTint.overlay(slot) : -1), cullFace, OVERLAY_LAYER));
+            quads.add(Quads.retexture(frameQuad, Quads.sprite(overlayTexture), OVERLAY_LAYER,
+                    overlay.tinted() ? CoverTint.overlay(slot) : -1));
         }
 
         // Chisel design
         String design = data.design(slot);
         if (design != null && cover != null) {
-            parts.add(new Part(retexture(frameQuad, sprite(ChiselDesigns.texture(design)), -1), cullFace,
-                    DESIGN_LAYER));
+            quads.add(Quads.retexture(frameQuad, Quads.sprite(ChiselDesigns.texture(design)), DESIGN_LAYER, -1));
         }
     }
 
@@ -165,20 +146,18 @@ public final class CoverQuads {
      * the base behind them. A plate on the block's edge reaches into the neighbor's space and is culled with the
      * face; its UVs come from that space, as the original drew it there.
      */
-    private static void addSideCover(List<Part> parts, BakedQuad frameQuad, @Nullable Direction cullFace,
-            CoverData data, int slot, RandomSource random, Function<BlockState, RenderType> layerOf) {
-        Direction side = frameQuad.getDirection();
+    private static void addSideCover(List<BakedQuad> quads, BakedQuad frameQuad, @Nullable Direction cullFace,
+            CoverData data, int slot, RandomSource random) {
+        Direction side = frameQuad.direction();
         BlockState cover = data.cover(slot);
         float depth = side == Direction.UP && (cover.is(Blocks.SNOW_BLOCK) || cover.is(Blocks.SNOW))
                 ? SNOW_SIDE_COVER_DEPTH : SIDE_COVER_DEPTH;
 
         float[] min = { Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE };
         float[] max = { -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE };
-        int[] vertices = frameQuad.getVertices();
-        int stride = vertices.length / 4;
-        for (int vertex = 0; vertex < 4; ++vertex) {
+        for (Vector3fc position : Quads.positions(frameQuad)) {
             for (int axis = 0; axis < 3; ++axis) {
-                float p = Float.intBitsToFloat(vertices[vertex * stride + axis]);
+                float p = position.get(axis);
                 min[axis] = Math.min(min[axis], p);
                 max[axis] = Math.max(max[axis], p);
             }
@@ -202,8 +181,8 @@ public final class CoverQuads {
             for (int i = 0; i < 4; ++i) {
                 uv[i] = FrameMesh.project(new Vector3f(corners[i]).sub(uvShift), face);
             }
-            BakedQuad quad = FixedQuads.bake(corners, uv, frameQuad.getSprite(), FixedQuads.WHITE);
-            addSlot(parts, quad, null, cullFace, data, slot, random, layerOf);
+            BakedQuad quad = Quads.bake(corners, uv, face, frameQuad.materialInfo());
+            addSlot(quads, quad, null, data, slot, random);
         }
     }
 
@@ -216,27 +195,29 @@ public final class CoverQuads {
         return SlopedCoverFace.of(cover, sloped.positive(), sloped.side(), sloped.wedge());
     }
 
-    private static void addCover(List<Part> parts, BakedQuad frameQuad, Direction face, @Nullable Direction cullFace,
-            BlockState cover, int slot, boolean dyed, RandomSource random, RenderType layer) {
-        BakedModel coverModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(cover);
-
+    private static void addCover(List<BakedQuad> quads, BakedQuad frameQuad, Direction face, BlockState cover,
+            int slot, boolean dyed, RandomSource random) {
         // Panes and bars have no full faces; show their main texture, as the original did
         List<BakedQuad> coverQuads = cover.getBlock() instanceof IronBarsBlock ? List.of()
-                : faceQuads(coverModel, cover, face, random);
+                : faceQuads(cover, face, random);
 
         if (coverQuads.isEmpty()) {
-            parts.add(new Part(retexture(frameQuad, coverModel.getParticleIcon(), dyed ? CoverTint.dye(slot) : -1),
-                    cullFace, layer));
+            BlockStateModel coverModel = Quads.model(cover);
+            ChunkSectionLayer layer = coverModel.hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT)
+                    ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.CUTOUT;
+            quads.add(Quads.retexture(frameQuad, coverModel.particleMaterial().sprite(), layer,
+                    dyed ? CoverTint.dye(slot) : -1));
             return;
         }
         for (BakedQuad coverQuad : coverQuads) {
+            BakedQuad.MaterialInfo material = coverQuad.materialInfo();
             int tint = dyed ? CoverTint.dye(slot)
-                    : coverQuad.isTinted() ? CoverTint.cover(slot, coverQuad.getTintIndex()) : -1;
+                    : material.isTinted() ? CoverTint.cover(slot, material.tintIndex()) : -1;
             float[] bounds = faceBounds(coverQuad, face);
             if (bounds[0] <= EPSILON && bounds[1] <= EPSILON && bounds[2] >= 1 - EPSILON && bounds[3] >= 1 - EPSILON) {
-                parts.add(new Part(retexture(frameQuad, coverQuad.getSprite(), tint), cullFace, layer));
+                quads.add(Quads.retexture(frameQuad, material.sprite(), material.layer(), tint));
             } else {
-                addPartial(parts, frameQuad, coverQuad, face, bounds, tint, cullFace, layer);
+                addPartial(quads, frameQuad, coverQuad, face, bounds, tint);
             }
         }
     }
@@ -256,13 +237,9 @@ public final class CoverQuads {
     }
 
     private static float[][] faceCoords(BakedQuad quad, Direction face) {
-        int[] vertices = quad.getVertices();
-        int stride = vertices.length / 4;
         float[][] coords = new float[4][];
         for (int vertex = 0; vertex < 4; ++vertex) {
-            int offset = vertex * stride;
-            coords[vertex] = FrameMesh.project(new Vector3f(Float.intBitsToFloat(vertices[offset]),
-                    Float.intBitsToFloat(vertices[offset + 1]), Float.intBitsToFloat(vertices[offset + 2])), face);
+            coords[vertex] = FrameMesh.project(new Vector3f(quad.position(vertex)), face);
         }
         return coords;
     }
@@ -272,33 +249,17 @@ public final class CoverQuads {
      * the frame quad is clipped to that part and takes the cover quad's own UVs there, instead of stretching each
      * piece over the whole face.
      */
-    private static void addPartial(List<Part> parts, BakedQuad frameQuad, BakedQuad coverQuad, Direction face,
-            float[] bounds, int tint, @Nullable Direction cullFace, RenderType layer) {
-        int[] frameVertices = frameQuad.getVertices();
-        int stride = frameVertices.length / 4;
-        TextureAtlasSprite from = frameQuad.getSprite();
-
-        // Where on the face each frame vertex is, read from its UVs as retexture does
-        float[][] frameCoords = new float[4][];
+    private static void addPartial(List<BakedQuad> quads, BakedQuad frameQuad, BakedQuad coverQuad, Direction face,
+            float[] bounds, int tint) {
+        // Where on the face each frame vertex is, read from its UVs as retexturing does
+        float[][] frameCoords = Quads.uvs(frameQuad);
         float[][] framePositions = new float[4][];
         for (int vertex = 0; vertex < 4; ++vertex) {
-            int offset = vertex * stride;
-            frameCoords[vertex] = new float[] {
-                    (Float.intBitsToFloat(frameVertices[offset + 4]) - from.getU0()) / (from.getU1() - from.getU0()),
-                    (Float.intBitsToFloat(frameVertices[offset + 5]) - from.getV0()) / (from.getV1() - from.getV0()) };
-            framePositions[vertex] = new float[] { Float.intBitsToFloat(frameVertices[offset]),
-                    Float.intBitsToFloat(frameVertices[offset + 1]), Float.intBitsToFloat(frameVertices[offset + 2]) };
+            Vector3fc p = frameQuad.position(vertex);
+            framePositions[vertex] = new float[] { p.x(), p.y(), p.z() };
         }
         Affine toPosition = Affine.fit(frameCoords, framePositions);
-
-        int[] coverVertices = coverQuad.getVertices();
-        int coverStride = coverVertices.length / 4;
-        float[][] coverUvs = new float[4][];
-        for (int vertex = 0; vertex < 4; ++vertex) {
-            coverUvs[vertex] = new float[] { Float.intBitsToFloat(coverVertices[vertex * coverStride + 4]),
-                    Float.intBitsToFloat(coverVertices[vertex * coverStride + 5]) };
-        }
-        Affine toUv = Affine.fit(faceCoords(coverQuad, face), coverUvs);
+        Affine toUv = Affine.fit(faceCoords(coverQuad, face), Quads.uvs(coverQuad));
         if (toPosition == null || toUv == null) {
             return;
         }
@@ -307,22 +268,20 @@ public final class CoverQuads {
         if (polygon.size() < 3) {
             return;
         }
+        BakedQuad.MaterialInfo cover = coverQuad.materialInfo();
+        BakedQuad.MaterialInfo material = Quads.material(cover.sprite(), cover.layer(), tint,
+                frameQuad.materialInfo().shade(), frameQuad.materialInfo().lightEmission());
         // Fan the clipped polygon into quads; a triangle repeats its last corner
         for (int start = 1; start < polygon.size() - 1; start += 2) {
-            int[] vertices = frameVertices.clone();
+            Vector3f[] positions = new Vector3f[4];
+            float[][] uvs = new float[4][];
             for (int vertex = 0; vertex < 4; ++vertex) {
                 float[] p = polygon.get(vertex == 0 ? 0 : Math.min(start + vertex - 1, polygon.size() - 1));
                 float[] position = toPosition.apply(p);
-                float[] uv = toUv.apply(p);
-                int offset = vertex * stride;
-                vertices[offset] = Float.floatToRawIntBits(position[0]);
-                vertices[offset + 1] = Float.floatToRawIntBits(position[1]);
-                vertices[offset + 2] = Float.floatToRawIntBits(position[2]);
-                vertices[offset + 4] = Float.floatToRawIntBits(uv[0]);
-                vertices[offset + 5] = Float.floatToRawIntBits(uv[1]);
+                positions[vertex] = new Vector3f(position[0], position[1], position[2]);
+                uvs[vertex] = toUv.apply(p);
             }
-            parts.add(new Part(new BakedQuad(vertices, tint, frameQuad.getDirection(), coverQuad.getSprite(),
-                    frameQuad.isShade()), cullFace, layer));
+            quads.add(Quads.bake(positions, uvs, frameQuad.direction(), material));
         }
     }
 
@@ -405,43 +364,19 @@ public final class CoverQuads {
     }
 
     /** The cover model's quads facing {@code face}, whether or not the model marks them as culled. */
-    private static List<BakedQuad> faceQuads(BakedModel model, BlockState state, Direction face, RandomSource random) {
-        random.setSeed(SEED);
-        List<BakedQuad> culled = model.getQuads(state, face, random);
+    private static List<BakedQuad> faceQuads(BlockState state, Direction face, RandomSource random) {
+        List<BlockStateModelPart> parts = Quads.parts(state, random, SEED);
+        List<BakedQuad> culled = Quads.quads(parts, face);
         if (!culled.isEmpty()) {
             return culled;
         }
 
-        random.setSeed(SEED);
         List<BakedQuad> facing = new ArrayList<>();
-        for (BakedQuad quad : model.getQuads(state, null, random)) {
-            if (quad.getDirection() == face) {
+        for (BakedQuad quad : Quads.quads(parts, null)) {
+            if (quad.direction() == face) {
                 facing.add(quad);
             }
         }
         return facing;
-    }
-
-    private static TextureAtlasSprite sprite(Identifier texture) {
-        return Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(texture);
-    }
-
-    /** Copies a quad, moving its UVs from its own sprite onto {@code sprite}. */
-    private static BakedQuad retexture(BakedQuad quad, TextureAtlasSprite sprite, int tintIndex) {
-        TextureAtlasSprite from = quad.getSprite();
-        int[] vertices = quad.getVertices().clone();
-        int stride = vertices.length / 4;
-
-        for (int vertex = 0; vertex < 4; ++vertex) {
-            int offset = vertex * stride;
-            float u = Float.intBitsToFloat(vertices[offset + 4]);
-            float v = Float.intBitsToFloat(vertices[offset + 5]);
-            float relU = (u - from.getU0()) / (from.getU1() - from.getU0());
-            float relV = (v - from.getV0()) / (from.getV1() - from.getV0());
-            vertices[offset + 4] = Float.floatToRawIntBits(sprite.getU0() + (sprite.getU1() - sprite.getU0()) * relU);
-            vertices[offset + 5] = Float.floatToRawIntBits(sprite.getV0() + (sprite.getV1() - sprite.getV0()) * relV);
-        }
-
-        return new BakedQuad(vertices, tintIndex, quad.getDirection(), sprite, quad.isShade());
     }
 }

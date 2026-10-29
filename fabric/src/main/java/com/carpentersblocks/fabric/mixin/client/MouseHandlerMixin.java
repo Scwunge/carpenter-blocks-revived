@@ -1,7 +1,6 @@
 package com.carpentersblocks.fabric.mixin.client;
 
 import net.minecraft.client.MouseHandler;
-import net.minecraft.world.entity.player.Inventory;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,10 +15,8 @@ import com.carpentersblocks.client.SlopeSelectClient;
 abstract class MouseHandlerMixin {
 
     @WrapOperation(method = "onScroll", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/player/Inventory;swapPaint(D)V"))
-    private void carpentersblocks$slopeSelect(Inventory inventory, double delta, Operation<Void> original) {
-        if (!SlopeSelectClient.onScroll(delta)) {
-            original.call(inventory, delta);
-        }
+            target = "Lnet/minecraft/client/ScrollWheelHandler;getNextScrollWheelSelection(DII)I"))
+    private int carpentersblocks$slopeSelect(double wheel, int selected, int limit, Operation<Integer> original) {
+        return SlopeSelectClient.onScroll(wheel) ? selected : original.call(wheel, selected, limit);
     }
 }

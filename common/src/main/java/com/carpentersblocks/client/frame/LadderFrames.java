@@ -43,7 +43,7 @@ public final class LadderFrames {
                         (float) box.y2() / 16, (float) box.z2() / 16, FRAME);
             }
             for (Box box : parts.iron()) {
-                FixedQuads.box(mesh, box, IRON, FixedQuads.WHITE);
+                FixedQuads.box(mesh, box, IRON, FixedQuads.NO_TINT);
             }
         }
     };

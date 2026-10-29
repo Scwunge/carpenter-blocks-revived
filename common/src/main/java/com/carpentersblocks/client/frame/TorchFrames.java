@@ -53,7 +53,7 @@ public final class TorchFrames {
                             (float) box.x2() / 16, (float) box.y2() / 16, (float) box.z2() / 16, SOLID);
                 }
                 for (TorchGeometry.Pane pane : TorchGeometry.lanternGlass(facing)) {
-                    FixedQuads.face(mesh, pane.box(), pane.faces(), GLASS, FixedQuads.WHITE);
+                    FixedQuads.face(mesh, pane.box(), pane.faces(), GLASS, FixedQuads.NO_TINT);
                 }
                 // The lantern always shows a lit flame, as the original
                 Box f = TorchGeometry.LANTERN_FLAME;
@@ -68,7 +68,7 @@ public final class TorchFrames {
     };
 
     private static void addFlame(FrameMesh mesh, Vector3f[] corners, TorchFlame flame) {
-        for (BakedQuad quad : FixedQuads.stick(corners, flameTexture(flame), HEAD_UV, HEAD_UV, FixedQuads.WHITE)) {
+        for (BakedQuad quad : FixedQuads.stick(corners, flameTexture(flame), HEAD_UV, HEAD_UV, FixedQuads.NO_TINT)) {
             mesh.fixed(quad);
         }
     }
