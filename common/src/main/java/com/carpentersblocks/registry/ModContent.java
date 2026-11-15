@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -21,6 +24,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.carpentersblocks.CarpentersBlocks;
@@ -65,8 +69,9 @@ public final class ModContent {
     }
 
     /** Registers a block, giving it a block item unless {@code withItem} is false. */
-    public static <B extends Block> B block(BiConsumer<Identifier, Block> registrar, String name, B block,
-            boolean withItem) {
+    public static <B extends Block> B block(BiConsumer<Identifier, Block> registrar, String name,
+            Function<BlockBehaviour.Properties, B> factory, BlockBehaviour.Properties properties, boolean withItem) {
+        B block = factory.apply(properties.setId(ResourceKey.create(Registries.BLOCK, CarpentersBlocks.id(name))));
         registrar.accept(CarpentersBlocks.id(name), block);
         if (block instanceof CoverableBlock) {
             COVERABLE_BLOCKS.add(block);
@@ -78,7 +83,9 @@ public final class ModContent {
     }
 
     /** Registers an item and adds it to the creative tab. */
-    public static <I extends Item> I item(BiConsumer<Identifier, Item> registrar, String name, I item) {
+    public static <I extends Item> I item(BiConsumer<Identifier, Item> registrar, String name,
+            Function<Item.Properties, I> factory, Item.Properties properties) {
+        I item = factory.apply(properties.setId(ResourceKey.create(Registries.ITEM, CarpentersBlocks.id(name))));
         registrar.accept(CarpentersBlocks.id(name), item);
         TAB_ITEMS.add(item);
         return item;
@@ -98,7 +105,7 @@ public final class ModContent {
         BLOCKS_WITH_ITEMS.clear();
         if (CBConfig.enableBlock) {
             CARPENTERS_BLOCK = block(registrar, "carpenters_block",
-                    new CarpentersBlockBlock(CoverableBlock.baseProperties()), true);
+                    CarpentersBlockBlock::new, CoverableBlock.baseProperties(), true);
         }
         SlopeContent.registerBlocks(registrar);
         StairsContent.registerBlocks(registrar);
@@ -117,7 +124,8 @@ public final class ModContent {
         TAB_ITEMS.clear();
         TAB_VARIANTS.clear();
         for (Map.Entry<String, Block> entry : BLOCKS_WITH_ITEMS) {
-            item(registrar, entry.getKey(), new BlockItem(entry.getValue(), new Item.Properties()));
+            item(registrar, entry.getKey(), properties -> new BlockItem(entry.getValue(), properties),
+                    new Item.Properties().useBlockDescriptionPrefix());
             if (entry.getValue() == CARPENTERS_BLOCK) {
                 SlopeContent.registerItems(registrar);
             }
@@ -126,10 +134,10 @@ public final class ModContent {
             SlopeContent.registerItems(registrar);
         }
         if (CBConfig.enableHammer) {
-            CARPENTERS_HAMMER = item(registrar, "carpenters_hammer", new CarpentersHammerItem(toolProperties()));
+            CARPENTERS_HAMMER = item(registrar, "carpenters_hammer", CarpentersHammerItem::new, toolProperties());
         }
         if (CBConfig.enableChisel) {
-            CARPENTERS_CHISEL = item(registrar, "carpenters_chisel", new CarpentersChiselItem(toolProperties()));
+            CARPENTERS_CHISEL = item(registrar, "carpenters_chisel", CarpentersChiselItem::new, toolProperties());
         }
         TileContent.registerItems(registrar);
     }

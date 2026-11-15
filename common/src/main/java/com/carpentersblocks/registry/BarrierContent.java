@@ -21,11 +21,11 @@ public final class BarrierContent {
     public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableBarrier) {
             CARPENTERS_BARRIER = ModContent.block(registrar, "carpenters_barrier",
-                    new CarpentersBarrierBlock(CoverableBlock.baseProperties()), true);
+                    CarpentersBarrierBlock::new, CoverableBlock.baseProperties(), true);
         }
         if (CBConfig.enableGate) {
             CARPENTERS_GATE = ModContent.block(registrar, "carpenters_gate",
-                    new CarpentersGateBlock(CoverableBlock.baseProperties()), true);
+                    CarpentersGateBlock::new, CoverableBlock.baseProperties(), true);
         }
     }
 }

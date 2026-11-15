@@ -8,8 +8,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -19,6 +21,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -297,8 +301,7 @@ public class PersistenceTests {
         CoverableBlockEntity be = place(helper, SlopeContent.CARPENTERS_SLOPE.defaultBlockState(),
                 CoverableBlockEntity.class);
         be.setCover(CoverData.BASE, Blocks.SANDSTONE.defaultBlockState());
-        ItemStack picked = SlopeContent.CARPENTERS_SLOPE.getCloneItemStack(helper.getLevel(), be.getBlockPos(),
-                be.getBlockState());
+        ItemStack picked = be.getBlockState().getCloneItemStack(helper.getLevel(), be.getBlockPos(), true);
         SlopeKind kind = SlopeItem.kind(picked);
         CoverableBlockEntity copy = (CoverableBlockEntity) pickAndPlace(helper, be, picked, POS.east());
         check(helper, copy.getCoverData().equals(be.getCoverData()), "covers copied");
@@ -315,8 +318,7 @@ public class PersistenceTests {
         safe.setCover(CoverData.BASE, Blocks.IRON_BLOCK.defaultBlockState());
         safe.setItem(0, new ItemStack(Items.APPLE, 5));
         SafeBlockEntity copy = (SafeBlockEntity) pickAndPlace(helper, safe,
-                SafeContent.CARPENTERS_SAFE.getCloneItemStack(helper.getLevel(), safe.getBlockPos(),
-                        safe.getBlockState()), POS.east());
+                safe.getBlockState().getCloneItemStack(helper.getLevel(), safe.getBlockPos(), true), POS.east());
         check(helper, copy.getCoverData().equals(safe.getCoverData()), "covers copied");
         check(helper, ItemStack.matches(copy.getItem(0), new ItemStack(Items.APPLE, 5)), "contents copied");
         check(helper, ItemStack.matches(safe.getItem(0), new ItemStack(Items.APPLE, 5)), "original untouched");

@@ -18,8 +18,8 @@ public final class TorchContent {
 
     public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableTorch) {
-            CARPENTERS_TORCH = ModContent.block(registrar, "carpenters_torch", new CarpentersTorchBlock(
-                    CoverableBlock.baseProperties().strength(0.2F).lightLevel(CarpentersTorchBlock::lightLevel)), true);
+            CARPENTERS_TORCH = ModContent.block(registrar, "carpenters_torch", CarpentersTorchBlock::new,
+                    CoverableBlock.baseProperties().strength(0.2F).lightLevel(CarpentersTorchBlock::lightLevel), true);
         }
     }
 }

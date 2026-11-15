@@ -27,7 +27,7 @@ public final class BedContent {
     public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableBed) {
             CARPENTERS_BED = ModContent.block(registrar, "carpenters_bed",
-                    factory.apply(CoverableBlock.baseProperties().strength(0.4F)), true);
+                    factory, CoverableBlock.baseProperties().strength(0.4F), true);
         }
     }
 }

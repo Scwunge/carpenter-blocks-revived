@@ -63,7 +63,7 @@ public class LadderTests {
         helper.succeed();
     }
 
-    @CBGameTest
+    @CBGameTest(structure = "empty_tall")
     public void freestandingLaddersFaceThePlayerAndStackOnEachOther(GameTestHelper helper) {
         helper.setBlock(FLOOR, Blocks.STONE);
         place(helper, FLOOR, Direction.UP, Direction.EAST, false);
@@ -83,7 +83,7 @@ public class LadderTests {
         helper.succeed();
     }
 
-    @CBGameTest
+    @CBGameTest(structure = "empty_tall")
     public void laddersCopyTheStyleBelowUnlessSneaking(GameTestHelper helper) {
         for (int y = 1; y <= 3; ++y) {
             helper.setBlock(new BlockPos(1, y, 0), Blocks.STONE);

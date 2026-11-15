@@ -123,7 +123,7 @@ public class FlowerPotTests {
         helper.succeed();
     }
 
-    @CBGameTest
+    @CBGameTest(structure = "empty_tall")
     public void sneakHammerTakesOutPlantThenSoil(GameTestHelper helper) {
         Player player = placePot(helper, GameType.CREATIVE);
         use(helper, player, Items.DIRT, Direction.UP);

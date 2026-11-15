@@ -20,8 +20,8 @@ public final class LadderContent {
     public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableLadder) {
             // Hardness and sound of a vanilla ladder, as the original took its step sound
-            CARPENTERS_LADDER = ModContent.block(registrar, "carpenters_ladder", new CarpentersLadderBlock(
-                    CoverableBlock.baseProperties().strength(0.4F).sound(SoundType.LADDER)), true);
+            CARPENTERS_LADDER = ModContent.block(registrar, "carpenters_ladder", CarpentersLadderBlock::new,
+                    CoverableBlock.baseProperties().strength(0.4F).sound(SoundType.LADDER), true);
         }
     }
 }

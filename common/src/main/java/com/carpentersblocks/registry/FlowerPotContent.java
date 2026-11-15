@@ -23,7 +23,7 @@ public final class FlowerPotContent {
     public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableFlowerPot) {
             CARPENTERS_FLOWER_POT = ModContent.block(registrar, "carpenters_flower_pot",
-                    new CarpentersFlowerPotBlock(CoverableBlock.baseProperties().strength(0.5F)), true);
+                    CarpentersFlowerPotBlock::new, CoverableBlock.baseProperties().strength(0.5F), true);
         }
     }
 

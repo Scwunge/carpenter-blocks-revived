@@ -5,9 +5,7 @@
     "X"
   ],
   "key": {
-    "X": {
-      "item": "carpentersblocks:carpenters_block"
-    }
+    "X": "carpentersblocks:carpenters_block"
   },
   "result": {
     "id": "carpentersblocks:carpenters_button",

@@ -23,7 +23,7 @@ public final class SafeContent {
     public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableSafe) {
             CARPENTERS_SAFE = ModContent.block(registrar, "carpenters_safe",
-                    new CarpentersSafeBlock(CoverableBlock.baseProperties().strength(2.5F)), true);
+                    CarpentersSafeBlock::new, CoverableBlock.baseProperties().strength(2.5F), true);
         }
     }
 

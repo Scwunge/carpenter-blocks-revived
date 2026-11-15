@@ -158,7 +158,7 @@ public class CollapsibleTests {
         helper.succeed();
     }
 
-    @CBGameTest
+    @CBGameTest(structure = "empty_tall")
     public void hammerMovesTheCornerUnderTheCursor(GameTestHelper helper) {
         floor(helper);
         place(helper, CELL, Direction.UP, new Depths(8, 8, 8, 8));
@@ -184,7 +184,7 @@ public class CollapsibleTests {
         helper.succeed();
     }
 
-    @CBGameTest
+    @CBGameTest(structure = "empty_tall")
     public void hammerSmoothsMatchingNeighbors(GameTestHelper helper) {
         floor(helper);
         BlockPos east = CELL.east();

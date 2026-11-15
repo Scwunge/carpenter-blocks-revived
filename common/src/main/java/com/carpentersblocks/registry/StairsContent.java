@@ -19,7 +19,7 @@ public final class StairsContent {
     public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableStairs) {
             CARPENTERS_STAIRS = ModContent.block(registrar, "carpenters_stairs",
-                    new CarpentersStairsBlock(CoverableBlock.baseProperties()), true);
+                    CarpentersStairsBlock::new, CoverableBlock.baseProperties(), true);
         }
     }
 }

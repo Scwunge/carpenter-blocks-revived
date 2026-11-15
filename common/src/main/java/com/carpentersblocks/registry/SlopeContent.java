@@ -34,14 +34,14 @@ public final class SlopeContent {
     public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableSlope) {
             CARPENTERS_SLOPE = ModContent.block(registrar, "carpenters_slope",
-                    new CarpentersSlopeBlock(CoverableBlock.baseProperties()), false);
+                    CarpentersSlopeBlock::new, CoverableBlock.baseProperties(), false);
         }
     }
 
     public static void registerItems(BiConsumer<Identifier, Item> registrar) {
         if (CARPENTERS_SLOPE != null) {
             CARPENTERS_SLOPE_ITEM = ModContent.item(registrar, "carpenters_slope",
-                    new SlopeItem(CARPENTERS_SLOPE, new Item.Properties()));
+                    properties -> new SlopeItem(CARPENTERS_SLOPE, properties), new Item.Properties());
             ModContent.tabVariants(CARPENTERS_SLOPE_ITEM, () -> SlopeItem.allKinds(CARPENTERS_SLOPE));
         }
     }

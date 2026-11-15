@@ -642,7 +642,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
             for (BlockState soil : new BlockState[] { data.cover(slot),
                     overlay == null ? null : overlay.block().defaultBlockState() }) {
                 if (soil != null) {
-                    grassOrDirt |= soil.is(BlockTags.DIRT);
+                    grassOrDirt |= soil.is(BlockTags.SUPPORTS_VEGETATION);
                     sand |= soil.is(BlockTags.SAND);
                     soulSand |= soil.is(Blocks.SOUL_SAND) || soil.is(Blocks.SOUL_SOIL);
                 }

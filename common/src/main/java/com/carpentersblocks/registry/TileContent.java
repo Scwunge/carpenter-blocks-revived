@@ -36,7 +36,7 @@ public final class TileContent {
     public static void registerItems(BiConsumer<Identifier, Item> registrar) {
         if (CBConfig.enableTile) {
             CARPENTERS_TILE_ITEM = ModContent.item(registrar, "carpenters_tile",
-                    new CarpentersTileItem(new Item.Properties()));
+                    CarpentersTileItem::new, new Item.Properties());
         }
     }
 }

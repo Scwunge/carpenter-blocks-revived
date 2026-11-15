@@ -20,7 +20,7 @@ public final class CollapsibleContent {
         if (CBConfig.enableCollapsibleBlock) {
             // The original's hardness
             CARPENTERS_COLLAPSIBLE_BLOCK = ModContent.block(registrar, "carpenters_collapsible_block",
-                    new CarpentersCollapsibleBlock(CoverableBlock.baseProperties().strength(0.2F)), true);
+                    CarpentersCollapsibleBlock::new, CoverableBlock.baseProperties().strength(0.2F), true);
         }
     }
 }

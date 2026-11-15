@@ -7,15 +7,9 @@
     "XZX"
   ],
   "key": {
-    "X": {
-      "item": "carpentersblocks:carpenters_block"
-    },
-    "Y": {
-      "item": "minecraft:iron_block"
-    },
-    "Z": {
-      "item": "minecraft:redstone"
-    }
+    "X": "carpentersblocks:carpenters_block",
+    "Y": "minecraft:iron_block",
+    "Z": "minecraft:redstone"
   },
   "result": {
     "id": "carpentersblocks:carpenters_safe",

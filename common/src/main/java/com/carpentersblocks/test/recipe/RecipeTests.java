@@ -1,18 +1,20 @@
 package com.carpentersblocks.test.recipe;
 
+import java.util.List;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
 import com.carpentersblocks.CarpentersBlocks;
@@ -26,7 +28,7 @@ public class RecipeTests {
 
     private static final String TILE_RECIPE = """
             {"type": "carpentersblocks:configured_shaped", "category": "misc", "pattern": ["XXX", "YYY"],
-             "key": {"X": {"item": "minecraft:terracotta"}, "Y": {"item": "carpentersblocks:carpenters_block"}},
+             "key": {"X": "minecraft:terracotta", "Y": "carpentersblocks:carpenters_block"},
              "result": {"id": "carpentersblocks:carpenters_tile", "count": 12},
              "quantity_option": "recipeQuantityTile"}""";
 
@@ -97,7 +99,7 @@ public class RecipeTests {
             Identifier advancementId = CarpentersBlocks.id("recipes/" + folder + "/" + id.getPath());
             AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements().get(advancementId);
             check(helper, advancement != null, "no advancement " + advancementId);
-            check(helper, advancement.value().rewards().recipes().contains(id), advancementId + " unlocks " + id);
+            check(helper, advancement.value().rewards().recipes().contains(holder.id()), advancementId + " unlocks " + id);
             check(helper, advancement.value().criteria().containsKey("has_the_recipe"), advancementId + " criteria");
         }
         check(helper, recipes > 0, "found the recipes");

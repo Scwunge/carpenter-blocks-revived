@@ -7,10 +7,15 @@ neoForge {
     neoFormVersion = rootProject.neo_form_version
     // The loaders widen the same members at runtime: NeoForge from this file, Fabric API from its own
     accessTransformers.from 'src/main/resources/META-INF/accesstransformer.cfg'
+    // Unit tests use vanilla's math and shape classes too
+    addModdingDependenciesTo sourceSets.test
 }
 
 sourceSets.main.java {
     // The optional integrations wait for their mods' 26.1 releases
+    exclude 'com/carpentersblocks/integration/**'
+}
+sourceSets.test.java {
     exclude 'com/carpentersblocks/integration/**'
 }
 

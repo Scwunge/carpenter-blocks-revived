@@ -24,15 +24,15 @@ public final class DoorContent {
         // All three are as soft as the original's (hardness 0.2)
         if (CBConfig.enableDoor) {
             CARPENTERS_DOOR = ModContent.block(registrar, "carpenters_door",
-                    new CarpentersDoorBlock(CoverableBlock.baseProperties().strength(0.2F)), true);
+                    CarpentersDoorBlock::new, CoverableBlock.baseProperties().strength(0.2F), true);
         }
         if (CBConfig.enableHatch) {
             CARPENTERS_HATCH = ModContent.block(registrar, "carpenters_hatch",
-                    new CarpentersHatchBlock(CoverableBlock.baseProperties().strength(0.2F)), true);
+                    CarpentersHatchBlock::new, CoverableBlock.baseProperties().strength(0.2F), true);
         }
         if (CBConfig.enableGarageDoor) {
             CARPENTERS_GARAGE_DOOR = ModContent.block(registrar, "carpenters_garage_door",
-                    new CarpentersGarageDoorBlock(CoverableBlock.baseProperties().strength(0.2F)), true);
+                    CarpentersGarageDoorBlock::new, CoverableBlock.baseProperties().strength(0.2F), true);
         }
     }
 }
