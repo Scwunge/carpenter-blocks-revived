@@ -191,11 +191,15 @@ public final class CoverQuads {
         }
         Box plate = new Box(min[0] * 16, min[1] * 16, min[2] * 16, max[0] * 16, max[1] * 16, max[2] * 16);
 
+        // The back lies against the face, hidden unless a see-through base cover shows it from the far side
+        BlockState base = data.cover(CoverData.BASE);
+        boolean showBack = base != null && layerOf.apply(base) != RenderType.solid();
+
         Vector3f uvShift = cullFace == null ? new Vector3f()
                 : new Vector3f(side.getStepX(), side.getStepY(), side.getStepZ());
         for (Direction face : Direction.values()) {
-            if (face == side.getOpposite()) {
-                continue; // Against the face, hidden
+            if (face == side.getOpposite() && !showBack) {
+                continue;
             }
             Vector3f[] corners = FixedQuads.faceCorners(plate, face);
             float[][] uv = new float[4][];
