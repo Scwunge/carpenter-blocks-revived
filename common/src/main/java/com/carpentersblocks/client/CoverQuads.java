@@ -220,7 +220,9 @@ public final class CoverQuads {
                     : material.isTinted() ? CoverTint.cover(slot, material.tintIndex()) : -1;
             float[] bounds = faceBounds(coverQuad, face);
             if (bounds[0] <= EPSILON && bounds[1] <= EPSILON && bounds[2] >= 1 - EPSILON && bounds[3] >= 1 - EPSILON) {
-                quads.add(Quads.retexture(frameQuad, material.sprite(), material.layer(), tint));
+                // Only the part of the sprite the quad shows: CTM sprites are sheets of tiles, one per quad
+                quads.add(Quads.retexture(frameQuad, material.sprite(), material.layer(), tint,
+                        Quads.spriteRegion(coverQuad)));
             } else {
                 addPartial(quads, frameQuad, coverQuad, face, bounds, tint);
             }

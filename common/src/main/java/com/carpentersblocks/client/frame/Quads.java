@@ -98,6 +98,34 @@ public final class Quads {
         return withMaterial(quad, material(sprite, layer, tintIndex, from.shade(), from.lightEmission()));
     }
 
+    /**
+     * {@code quad} drawn with {@code region} of {@code sprite} (see {@link #spriteRegion}) where it had its whole
+     * sprite, in {@code layer}, shaded as before.
+     */
+    public static BakedQuad retexture(BakedQuad quad, TextureAtlasSprite sprite, ChunkSectionLayer layer,
+            int tintIndex, float[] region) {
+        BakedQuad.MaterialInfo from = quad.materialInfo();
+        float[][] uv = uvs(quad);
+        for (float[] vertex : uv) {
+            vertex[0] = region[0] + (region[2] - region[0]) * vertex[0];
+            vertex[1] = region[1] + (region[3] - region[1]) * vertex[1];
+        }
+        return bake(positions(quad), uv, quad.direction(),
+                material(sprite, layer, tintIndex, from.shade(), from.lightEmission()));
+    }
+
+    /** Where on its sprite a quad's UVs lie, as {@code {minU, minV, maxU, maxV}} from 0 to 1. */
+    public static float[] spriteRegion(BakedQuad quad) {
+        float[] region = { Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE };
+        for (float[] uv : uvs(quad)) {
+            region[0] = Math.min(region[0], uv[0]);
+            region[1] = Math.min(region[1], uv[1]);
+            region[2] = Math.max(region[2], uv[0]);
+            region[3] = Math.max(region[3], uv[1]);
+        }
+        return region;
+    }
+
     /** {@code quad} lit at full brightness whatever its surroundings, unshaded. */
     public static BakedQuad emissive(BakedQuad quad) {
         BakedQuad.MaterialInfo m = quad.materialInfo();
