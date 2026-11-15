@@ -2,7 +2,6 @@ package com.carpentersblocks.client;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -48,6 +47,24 @@ public final class CoverQuads {
     }
 
     /** Layer of the bare frame, whose texture has transparent gaps. */
+    /** How a loader reads cover blocks' models. */
+    @FunctionalInterface
+    public interface CoverModels {
+
+        /** The chunk layer the cover renders in. */
+        RenderType layer(BlockState cover);
+
+        /**
+         * The cover's quads on one side, {@code null} for unculled ones. Loaders override this to give models what
+         * they read from the world, so a cover whose texture depends on where it is (CTM's connected and random
+         * textures) shows what that block would show there.
+         */
+        default List<BakedQuad> quads(BakedModel model, BlockState cover, @Nullable Direction side,
+                RandomSource random) {
+            return model.getQuads(cover, side, random);
+        }
+    }
+
     public static final RenderType FRAME_LAYER = RenderType.cutout();
     /** Overlays have transparent fringes. */
     public static final RenderType OVERLAY_LAYER = RenderType.cutoutMipped();
@@ -66,32 +83,32 @@ public final class CoverQuads {
     /**
      * Quads for one cull face ({@code null} for unculled quads).
      *
-     * @param layerOf resolves the chunk layer a cover block renders in; this differs between loaders
+     * @param models reads cover blocks' models; this differs between loaders
      */
     public static List<Part> build(BakedModel frame, BlockState state, @Nullable Direction cullFace,
-            @Nullable CoverData data, RandomSource random, Function<BlockState, RenderType> layerOf) {
+            @Nullable CoverData data, RandomSource random, CoverModels models) {
         random.setSeed(SEED);
         List<FrameMesh.Quad> frameQuads = new ArrayList<>();
         for (BakedQuad quad : frame.getQuads(state, cullFace, random)) {
             frameQuads.add(new FrameMesh.Quad(quad, null));
         }
-        return build(frameQuads, cullFace, data, random, layerOf);
+        return build(frameQuads, cullFace, data, random, models);
     }
 
     /** Quads for one cull face of a code-built frame (see {@link FrameMesh}). */
     public static List<Part> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
-            @Nullable CoverData data, RandomSource random, Function<BlockState, RenderType> layerOf) {
-        return build(frameQuads, cullFace, data, random, layerOf, true);
+            @Nullable CoverData data, RandomSource random, CoverModels models) {
+        return build(frameQuads, cullFace, data, random, models, true);
     }
 
     /** Quads of the rail slope fill: the base cover only, without side covers, as the original drew it. */
     public static List<Part> buildFill(List<FrameMesh.Quad> frameQuads, @Nullable CoverData data,
-            RandomSource random, Function<BlockState, RenderType> layerOf) {
-        return build(frameQuads, null, data, random, layerOf, false);
+            RandomSource random, CoverModels models) {
+        return build(frameQuads, null, data, random, models, false);
     }
 
     private static List<Part> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
-            @Nullable CoverData data, RandomSource random, Function<BlockState, RenderType> layerOf,
+            @Nullable CoverData data, RandomSource random, CoverModels models,
             boolean sideCovers) {
         if (data == null || data.isEmpty()) {
             List<Part> parts = new ArrayList<>(frameQuads.size());
@@ -110,11 +127,11 @@ public final class CoverQuads {
                 continue;
             }
             BakedQuad frameQuad = meshQuad.quad();
-            addSlot(parts, frameQuad, meshQuad.sloped(), cullFace, data, CoverData.BASE, random, layerOf);
+            addSlot(parts, frameQuad, meshQuad.sloped(), cullFace, data, CoverData.BASE, random, models);
 
             int side = frameQuad.getDirection().get3DDataValue();
             if (sideCovers && meshQuad.sloped() == null && data.hasCover(side)) {
-                addSideCover(parts, frameQuad, cullFace, data, side, random, layerOf);
+                addSideCover(parts, frameQuad, cullFace, data, side, random, models);
             }
         }
 
@@ -124,7 +141,7 @@ public final class CoverQuads {
     /** One frame quad drawn with the cover, overlay and chisel design of a slot, as the original's {@code renderSide}. */
     private static void addSlot(List<Part> parts, BakedQuad frameQuad, @Nullable FrameMesh.Sloped sloped,
             @Nullable Direction cullFace, CoverData data, int slot, RandomSource random,
-            Function<BlockState, RenderType> layerOf) {
+            CoverModels models) {
         Direction face = frameQuad.getDirection();
         BlockState cover = data.cover(slot);
         boolean dyed = data.dye(slot) != null;
@@ -135,7 +152,7 @@ public final class CoverQuads {
                     cullFace, FRAME_LAYER));
         } else {
             Direction spriteFace = sloped == null ? face : slopedFace(cover, sloped);
-            addCover(parts, frameQuad, spriteFace, cullFace, cover, slot, dyed, random, layerOf.apply(cover));
+            addCover(parts, frameQuad, spriteFace, cullFace, cover, slot, dyed, random, models);
         }
 
         // Overlay
@@ -166,7 +183,7 @@ public final class CoverQuads {
      * face; its UVs come from that space, as the original drew it there.
      */
     private static void addSideCover(List<Part> parts, BakedQuad frameQuad, @Nullable Direction cullFace,
-            CoverData data, int slot, RandomSource random, Function<BlockState, RenderType> layerOf) {
+            CoverData data, int slot, RandomSource random, CoverModels models) {
         Direction side = frameQuad.getDirection();
         BlockState cover = data.cover(slot);
         float depth = side == Direction.UP && (cover.is(Blocks.SNOW_BLOCK) || cover.is(Blocks.SNOW))
@@ -193,7 +210,7 @@ public final class CoverQuads {
 
         // The back lies against the face, hidden unless a see-through base cover shows it from the far side
         BlockState base = data.cover(CoverData.BASE);
-        boolean showBack = base != null && layerOf.apply(base) != RenderType.solid();
+        boolean showBack = base != null && models.layer(base) != RenderType.solid();
 
         Vector3f uvShift = cullFace == null ? new Vector3f()
                 : new Vector3f(side.getStepX(), side.getStepY(), side.getStepZ());
@@ -207,7 +224,7 @@ public final class CoverQuads {
                 uv[i] = FrameMesh.project(new Vector3f(corners[i]).sub(uvShift), face);
             }
             BakedQuad quad = FixedQuads.bake(corners, uv, frameQuad.getSprite(), FixedQuads.WHITE);
-            addSlot(parts, quad, null, cullFace, data, slot, random, layerOf);
+            addSlot(parts, quad, null, cullFace, data, slot, random, models);
         }
     }
 
@@ -221,12 +238,13 @@ public final class CoverQuads {
     }
 
     private static void addCover(List<Part> parts, BakedQuad frameQuad, Direction face, @Nullable Direction cullFace,
-            BlockState cover, int slot, boolean dyed, RandomSource random, RenderType layer) {
+            BlockState cover, int slot, boolean dyed, RandomSource random, CoverModels models) {
         BakedModel coverModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(cover);
+        RenderType layer = models.layer(cover);
 
         // Panes and bars have no full faces; show their main texture, as the original did
         List<BakedQuad> coverQuads = cover.getBlock() instanceof IronBarsBlock ? List.of()
-                : faceQuads(coverModel, cover, face, random);
+                : faceQuads(models, coverModel, cover, face, random);
 
         if (coverQuads.isEmpty()) {
             parts.add(new Part(retexture(frameQuad, coverModel.getParticleIcon(), dyed ? CoverTint.dye(slot) : -1),
@@ -238,7 +256,9 @@ public final class CoverQuads {
                     : coverQuad.isTinted() ? CoverTint.cover(slot, coverQuad.getTintIndex()) : -1;
             float[] bounds = faceBounds(coverQuad, face);
             if (bounds[0] <= EPSILON && bounds[1] <= EPSILON && bounds[2] >= 1 - EPSILON && bounds[3] >= 1 - EPSILON) {
-                parts.add(new Part(retexture(frameQuad, coverQuad.getSprite(), tint), cullFace, layer));
+                // Only the part of the sprite the quad shows: CTM sprites are sheets of tiles, one per quad
+                parts.add(new Part(retexture(frameQuad, coverQuad.getSprite(), tint, spriteRegion(coverQuad)),
+                        cullFace, layer));
             } else {
                 addPartial(parts, frameQuad, coverQuad, face, bounds, tint, cullFace, layer);
             }
@@ -409,16 +429,17 @@ public final class CoverQuads {
     }
 
     /** The cover model's quads facing {@code face}, whether or not the model marks them as culled. */
-    private static List<BakedQuad> faceQuads(BakedModel model, BlockState state, Direction face, RandomSource random) {
+    private static List<BakedQuad> faceQuads(CoverModels models, BakedModel model, BlockState state, Direction face,
+            RandomSource random) {
         random.setSeed(SEED);
-        List<BakedQuad> culled = model.getQuads(state, face, random);
+        List<BakedQuad> culled = models.quads(model, state, face, random);
         if (!culled.isEmpty()) {
             return culled;
         }
 
         random.setSeed(SEED);
         List<BakedQuad> facing = new ArrayList<>();
-        for (BakedQuad quad : model.getQuads(state, null, random)) {
+        for (BakedQuad quad : models.quads(model, state, null, random)) {
             if (quad.getDirection() == face) {
                 facing.add(quad);
             }
@@ -431,7 +452,33 @@ public final class CoverQuads {
     }
 
     /** Copies a quad, moving its UVs from its own sprite onto {@code sprite}. */
+    /** The whole of a sprite, as {@code {minU, minV, maxU, maxV}} of {@link #spriteRegion}. */
+    private static final float[] WHOLE_SPRITE = { 0, 0, 1, 1 };
+
+    /** Where on its sprite a quad's UVs lie, as {@code {minU, minV, maxU, maxV}} from 0 to 1. */
+    private static float[] spriteRegion(BakedQuad quad) {
+        TextureAtlasSprite sprite = quad.getSprite();
+        int[] vertices = quad.getVertices();
+        int stride = vertices.length / 4;
+        float[] region = { Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE };
+        for (int vertex = 0; vertex < 4; ++vertex) {
+            int offset = vertex * stride;
+            float u = (Float.intBitsToFloat(vertices[offset + 4]) - sprite.getU0()) / (sprite.getU1() - sprite.getU0());
+            float v = (Float.intBitsToFloat(vertices[offset + 5]) - sprite.getV0()) / (sprite.getV1() - sprite.getV0());
+            region[0] = Math.min(region[0], u);
+            region[1] = Math.min(region[1], v);
+            region[2] = Math.max(region[2], u);
+            region[3] = Math.max(region[3], v);
+        }
+        return region;
+    }
+
     private static BakedQuad retexture(BakedQuad quad, TextureAtlasSprite sprite, int tintIndex) {
+        return retexture(quad, sprite, tintIndex, WHOLE_SPRITE);
+    }
+
+    /** {@code quad} drawn with {@code region} of {@code sprite} (see {@link #spriteRegion}) where it had its own. */
+    private static BakedQuad retexture(BakedQuad quad, TextureAtlasSprite sprite, int tintIndex, float[] region) {
         TextureAtlasSprite from = quad.getSprite();
         int[] vertices = quad.getVertices().clone();
         int stride = vertices.length / 4;
@@ -440,8 +487,8 @@ public final class CoverQuads {
             int offset = vertex * stride;
             float u = Float.intBitsToFloat(vertices[offset + 4]);
             float v = Float.intBitsToFloat(vertices[offset + 5]);
-            float relU = (u - from.getU0()) / (from.getU1() - from.getU0());
-            float relV = (v - from.getV0()) / (from.getV1() - from.getV0());
+            float relU = region[0] + (region[2] - region[0]) * (u - from.getU0()) / (from.getU1() - from.getU0());
+            float relV = region[1] + (region[3] - region[1]) * (v - from.getV0()) / (from.getV1() - from.getV0());
             vertices[offset + 4] = Float.floatToRawIntBits(sprite.getU0() + (sprite.getU1() - sprite.getU0()) * relU);
             vertices[offset + 5] = Float.floatToRawIntBits(sprite.getV0() + (sprite.getV1() - sprite.getV0()) * relV);
         }

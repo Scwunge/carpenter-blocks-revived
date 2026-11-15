@@ -1,8 +1,10 @@
 package com.carpentersblocks.neoforge.client;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.client.Minecraft;
@@ -38,6 +40,8 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
     private static final ModelProperty<CoverData> COVERS = new ModelProperty<>();
     private static final ModelProperty<Object> FRAME_KEY = new ModelProperty<>();
     private static final ModelProperty<Slope> RAIL_FILL = new ModelProperty<>();
+    /** Each cover's own model data, as that block would have it here (CTM's connections and random picks). */
+    private static final ModelProperty<Map<BlockState, ModelData>> COVER_MODEL_DATA = new ModelProperty<>();
 
     private final FrameModels.Cache frames = new FrameModels.Cache();
     private final RailSlopeFill railFill = new RailSlopeFill();
@@ -52,7 +56,17 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
         FrameBuilder builder = FrameModels.builder(state.getBlock());
         BlockPos coverPos = builder == null ? pos : builder.coverSource(level, pos, state);
         if (level.getBlockEntity(coverPos) instanceof CoverableBlockEntity blockEntity) {
-            data.with(COVERS, blockEntity.getCoverData());
+            CoverData covers = blockEntity.getCoverData();
+            data.with(COVERS, covers);
+            Map<BlockState, ModelData> coverData = new HashMap<>();
+            for (int slot = 0; slot < CoverData.SLOTS; ++slot) {
+                BlockState cover = covers.cover(slot);
+                if (cover != null && !coverData.containsKey(cover)) {
+                    coverData.put(cover, Minecraft.getInstance().getBlockRenderer().getBlockModel(cover)
+                            .getModelData(level, pos, cover, ModelData.EMPTY));
+                }
+            }
+            data.with(COVER_MODEL_DATA, coverData);
         }
         if (builder != null) {
             data.with(FRAME_KEY, builder.renderKey(level, pos, state));
@@ -68,15 +82,15 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
             return super.getQuads(null, side, random, data, renderType);
         }
         FrameBuilder builder = FrameModels.builder(state.getBlock());
+        CoverQuads.CoverModels models = coverModels(data.get(COVER_MODEL_DATA));
         List<CoverQuads.Part> parts = builder == null
-                ? CoverQuads.build(originalModel, state, side, data.get(COVERS), random, NeoForgeCoverModel::layerOf)
+                ? CoverQuads.build(originalModel, state, side, data.get(COVERS), random, models)
                 : CoverQuads.build(frames.mesh(builder, state, data.get(FRAME_KEY)).quads(side), side,
-                        data.get(COVERS), random, NeoForgeCoverModel::layerOf);
+                        data.get(COVERS), random, models);
         Slope fill = data.get(RAIL_FILL);
         if (side == null && fill != null) {
             parts = new ArrayList<>(parts);
-            parts.addAll(CoverQuads.buildFill(railFill.mesh(fill).quads(null), data.get(COVERS), random,
-                    NeoForgeCoverModel::layerOf));
+            parts.addAll(CoverQuads.buildFill(railFill.mesh(fill).quads(null), data.get(COVERS), random, models));
         }
         List<BakedQuad> quads = new ArrayList<>();
         for (CoverQuads.Part part : parts) {
@@ -137,6 +151,24 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
     }
 
     /** First chunk layer the cover's own model renders in. */
+    /** Reads each cover's model with the model data it would have in the frame's place. */
+    private static CoverQuads.CoverModels coverModels(@Nullable Map<BlockState, ModelData> coverData) {
+        return new CoverQuads.CoverModels() {
+            @Override
+            public RenderType layer(BlockState cover) {
+                return layerOf(cover);
+            }
+
+            @Override
+            public List<BakedQuad> quads(BakedModel model, BlockState cover, @Nullable Direction side,
+                    RandomSource random) {
+                ModelData modelData = coverData == null ? ModelData.EMPTY
+                        : coverData.getOrDefault(cover, ModelData.EMPTY);
+                return model.getQuads(cover, side, random, modelData, null);
+            }
+        };
+    }
+
     private static RenderType layerOf(BlockState cover) {
         BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(cover);
         ChunkRenderTypeSet types = model.getRenderTypes(cover, RandomSource.create(42L), ModelData.EMPTY);
