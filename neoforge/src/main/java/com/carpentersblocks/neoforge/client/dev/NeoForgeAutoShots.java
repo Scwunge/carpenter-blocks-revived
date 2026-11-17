@@ -24,7 +24,25 @@ public final class NeoForgeAutoShots {
         AutoShots shots = AutoShots.fromProperty(Map.of("mods", ModListScreen::new, "config", NeoForgeAutoShots::config),
                 ModList.get()::isLoaded);
         if (shots != null) {
-            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> shots.tick(Minecraft.getInstance()));
+            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+                Minecraft minecraft = Minecraft.getInstance();
+                skipLoadingWarnings(minecraft);
+                shots.tick(minecraft);
+            });
+        }
+    }
+
+    private static boolean skippedWarnings;
+
+    /**
+     * Some mods (REI) make NeoForge stop on a "warning while loading mods" screen, which also keeps quick play from
+     * joining the world. A scripted run has nobody to click through, so it opens the test world itself.
+     */
+    private static void skipLoadingWarnings(Minecraft minecraft) {
+        if (!skippedWarnings && minecraft.level == null && minecraft.screen != null
+                && minecraft.screen.getClass().getSimpleName().equals("LoadingErrorScreen")) {
+            skippedWarnings = true;
+            minecraft.createWorldOpenFlows().openWorld("cbtest", () -> {});
         }
     }
 

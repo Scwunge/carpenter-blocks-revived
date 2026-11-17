@@ -10,7 +10,11 @@
   "environment": "*",
   "entrypoints": {
     "main": ["com.carpentersblocks.fabric.CarpentersBlocksFabric"],
-    "client": ["com.carpentersblocks.fabric.client.CarpentersBlocksFabricClient"]
+    "client": ["com.carpentersblocks.fabric.client.CarpentersBlocksFabricClient"],
+    "jei_mod_plugin": ["com.carpentersblocks.integration.jei.JeiPlugin"],
+    "rei_common": ["com.carpentersblocks.integration.rei.ReiPlugin"],
+    "jade": ["com.carpentersblocks.integration.jade.JadePlugin"],
+    "modmenu": ["com.carpentersblocks.fabric.integration.ModMenuIntegration"]
   },
   "mixins": ["carpentersblocks.mixins.json"],
   "depends": {

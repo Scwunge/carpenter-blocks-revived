@@ -33,6 +33,19 @@ neoForge {
     }
 }
 
+dependencies {
+    compileOnly "maven.modrinth:jade:$rootProject.jade_neoforge_version"
+    // Optional: only for the annotation REI scans for on NeoForge (see NeoForgeReiPlugin)
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:$rootProject.rei_version") { transitive = false }
+}
+
+addDevMods([
+    jei: ["mezz.jei:jei-$rootProject.minecraft_version-neoforge:$rootProject.jei_version"],
+    rei: ["me.shedaniel:RoughlyEnoughItems-neoforge:$rootProject.rei_version"],
+    jade: ["maven.modrinth:jade:$rootProject.jade_neoforge_version"],
+    wthit: ["mcp.mobius.waila:wthit:neo-$rootProject.wthit_version", "lol.bai:badpackets:neo-$rootProject.badpackets_version"],
+])
+
 processResources {
     inputs.property 'version', project.version
     filesMatching('META-INF/neoforge.mods.toml') {

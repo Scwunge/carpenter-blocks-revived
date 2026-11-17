@@ -41,7 +41,7 @@ public final class SlopeContent {
     public static void registerItems(BiConsumer<Identifier, Item> registrar) {
         if (CARPENTERS_SLOPE != null) {
             CARPENTERS_SLOPE_ITEM = ModContent.item(registrar, "carpenters_slope",
-                    properties -> new SlopeItem(CARPENTERS_SLOPE, properties), new Item.Properties());
+                    properties -> new SlopeItem(CARPENTERS_SLOPE, properties), new Item.Properties().useBlockDescriptionPrefix());
             ModContent.tabVariants(CARPENTERS_SLOPE_ITEM, () -> SlopeItem.allKinds(CARPENTERS_SLOPE));
         }
     }

@@ -27,7 +27,25 @@ dependencies {
     minecraft "com.mojang:minecraft:$rootProject.minecraft_version"
     implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
     implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
+
+    compileOnly "maven.modrinth:jade:$rootProject.jade_fabric_version"
+    // Optional: Mod Menu opens the config screen (see ModMenuIntegration)
+    compileOnly("com.terraformersmc:modmenu:$rootProject.modmenu_version") { transitive = false }
 }
+
+// Dev mods declare a newer fabric-loader than the one this port is on. Loom pairs the sponge-mixin with the loader
+// version above, so a newer loader on the classpath cannot find its mixin service (IAdviceProvider): keep ours.
+configurations.configureEach {
+    resolutionStrategy.force "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+}
+
+addDevMods([
+    jei: ["mezz.jei:jei-$rootProject.minecraft_version-fabric:$rootProject.jei_version"],
+    rei: ["me.shedaniel:RoughlyEnoughItems-fabric:$rootProject.rei_version"],
+    jade: ["maven.modrinth:jade:$rootProject.jade_fabric_version"],
+    wthit: ["mcp.mobius.waila:wthit:fabric-$rootProject.wthit_version", "lol.bai:badpackets:fabric-$rootProject.badpackets_version"],
+    modmenu: ["com.terraformersmc:modmenu:$rootProject.modmenu_version"],
+])
 
 processResources {
     inputs.property 'version', project.version

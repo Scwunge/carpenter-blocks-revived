@@ -5,9 +5,26 @@ def common = project(':common')
 sourceSets.main {
     java {
         srcDir common.file('src/main/java')
-        // The optional integrations wait for their mods' 26.1 releases
-        exclude 'com/carpentersblocks/integration/**'
-        exclude 'com/carpentersblocks/*/integration/**'
+        // EMI has no 26.1 release yet
+        exclude 'com/carpentersblocks/integration/emi/**'
     }
     resources.srcDir common.file('src/main/resources')
+}
+
+dependencies {
+    // The common integrations compile here too, against the same APIs (Jade per loader, in each build script)
+    compileOnly "mezz.jei:jei-${rootProject.minecraft_version}-common-api:$rootProject.jei_version"
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api:$rootProject.rei_version") { transitive = false }
+    compileOnly("me.shedaniel.cloth:basic-math:0.6.1") { transitive = false }
+    compileOnly "mcp.mobius.waila:wthit-api:mojmap-$rootProject.wthit_version"
+}
+
+/** -Pdevmods=jei,jade,...: puts the named mods on the dev client, to check the integrations in game. */
+ext.addDevMods = { Map<String, List<String>> mods ->
+    if (project.hasProperty('devmods')) {
+        project.property('devmods').toString().split(',').each { name ->
+            // A set only one loader has (modmenu) is skipped on the other
+            mods.getOrDefault(name.trim(), []).each { project.dependencies.add('runtimeOnly', it) }
+        }
+    }
 }

@@ -10,7 +10,6 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import com.carpentersblocks.CarpentersBlocks;
-import com.carpentersblocks.block.slope.SlopeKind;
 import com.carpentersblocks.registry.SlopeContent;
 
 /**
@@ -39,12 +38,6 @@ public class JeiPlugin implements IModPlugin {
         @Nullable
         public Object getSubtypeData(ItemStack stack, UidContext context) {
             return stack.get(SlopeContent.SLOPE_KIND);
-        }
-
-        @Override
-        public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
-            SlopeKind kind = stack.get(SlopeContent.SLOPE_KIND);
-            return kind == null ? "" : kind.getSerializedName();
         }
     }
 }
