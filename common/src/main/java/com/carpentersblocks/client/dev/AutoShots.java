@@ -43,6 +43,8 @@ import com.mojang.logging.LogUtils;
  * ({@code enter}, {@code escape}, ...)</li>
  * <li>{@code shot <name>}: a screenshot, to screenshots/<name>.png</li>
  * <li>{@code ifmod <mod id> <line>}: the line, only with that mod loaded</li>
+ * <li>{@code coverscan <file>}: tries every other mod's block item as a cover and writes a tab-separated report:
+ * refused blocks with the reason, and accepted ones whose model leaves a face without quads or textures</li>
  * <li>{@code # comment}</li>
  * </ul>
  * Input goes through the game's own mouse and keyboard handlers, so mods that hook those (recipe viewers) see it.
@@ -158,6 +160,8 @@ public final class AutoShots {
             int key = InputConstants.getKey("key.keyboard." + arg).getValue();
             mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, GLFW.GLFW_PRESS, 0);
             mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, GLFW.GLFW_RELEASE, 0);
+        } else if (line.startsWith("coverscan ")) {
+            CoverScan.write(mc, Path.of(arg));
         } else if (line.startsWith("shot ")) {
             Screenshot.grab(mc.gameDirectory, arg + ".png", mc.getMainRenderTarget(),
                     message -> LOGGER.info("autoshots: {}", message.getString()));

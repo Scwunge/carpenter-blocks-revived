@@ -62,8 +62,7 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
             for (int slot = 0; slot < CoverData.SLOTS; ++slot) {
                 BlockState cover = covers.cover(slot);
                 if (cover != null && !coverData.containsKey(cover)) {
-                    coverData.put(cover, Minecraft.getInstance().getBlockRenderer().getBlockModel(cover)
-                            .getModelData(level, pos, cover, ModelData.EMPTY));
+                    coverData.put(cover, coverModelData(level, pos, cover));
                 }
             }
             data.with(COVER_MODEL_DATA, coverData);
@@ -150,7 +149,19 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
         return super.getParticleIcon(data);
     }
 
-    /** First chunk layer the cover's own model renders in. */
+    /**
+     * The model data the cover's own model asks for in the frame's place, or none if it can't work it out: a
+     * machine's model may expect its own block entity there and fail on the frame's.
+     */
+    private static ModelData coverModelData(BlockAndTintGetter level, BlockPos pos, BlockState cover) {
+        try {
+            return Minecraft.getInstance().getBlockRenderer().getBlockModel(cover)
+                    .getModelData(level, pos, cover, ModelData.EMPTY);
+        } catch (RuntimeException e) {
+            return ModelData.EMPTY;
+        }
+    }
+
     /** Reads each cover's model with the model data it would have in the frame's place. */
     private static CoverQuads.CoverModels coverModels(@Nullable Map<BlockState, ModelData> coverData) {
         return new CoverQuads.CoverModels() {
@@ -164,11 +175,17 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
                     RandomSource random) {
                 ModelData modelData = coverData == null ? ModelData.EMPTY
                         : coverData.getOrDefault(cover, ModelData.EMPTY);
-                return model.getQuads(cover, side, random, modelData, null);
+                try {
+                    return model.getQuads(cover, side, random, modelData, null);
+                } catch (RuntimeException e) {
+                    // A model that needs its own block entity's data draws plain instead of breaking the chunk
+                    return model.getQuads(cover, side, random, ModelData.EMPTY, null);
+                }
             }
         };
     }
 
+    /** First chunk layer the cover's own model renders in. */
     private static RenderType layerOf(BlockState cover) {
         BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(cover);
         ChunkRenderTypeSet types = model.getRenderTypes(cover, RandomSource.create(42L), ModelData.EMPTY);
