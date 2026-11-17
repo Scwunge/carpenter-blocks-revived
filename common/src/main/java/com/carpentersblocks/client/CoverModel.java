@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -62,7 +63,11 @@ public final class CoverModel {
             unculled.addAll(CoverQuads.buildFill(railFill.mesh(fill).quads(null), data, random));
         }
         Map<Direction, List<BakedQuad>> culled = new EnumMap<>(Direction.class);
+        Set<Direction> hidden = data == null ? Set.of() : CoverCulling.hiddenFaces(level, pos, state);
         for (Direction cullFace : Direction.values()) {
+            if (hidden.contains(cullFace)) {
+                continue;
+            }
             List<BakedQuad> quads = quads(mesh, cullFace, data, random);
             if (!quads.isEmpty()) {
                 culled.put(cullFace, quads);

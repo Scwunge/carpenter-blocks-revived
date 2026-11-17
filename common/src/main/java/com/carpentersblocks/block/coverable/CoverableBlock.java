@@ -27,6 +27,7 @@ import net.minecraft.world.item.HoneycombItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -146,6 +147,44 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
     protected static BlockState baseCover(BlockGetter level, BlockPos pos) {
         CoverableBlockEntity be = blockEntity(level, pos);
         return be == null ? null : be.getCoverData().cover(CoverData.BASE);
+    }
+
+    /**
+     * What a neighbour's connected texture should take this block for: the base cover of a full-cube frame, so
+     * covered glass and bricks join up with each other and with the real block. Other shapes, and bare frames,
+     * stay themselves; a slope covered in glass isn't a pane of glass to connect to. {@code null} means as is.
+     */
+    @Nullable
+    public static BlockState connectsAs(BlockGetter level, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof CoverableBlock)) {
+            return null;
+        }
+        BlockState base = baseCover(level, pos);
+        if (base == null || base.getBlock() instanceof CoverableBlock
+                || !Block.isShapeFullBlock(state.getShape(level, pos))) {
+            return null;
+        }
+        return base;
+    }
+
+    /**
+     * Connected textures ask this of each neighbour. Overrides NeoForge's block extension and Fabric's
+     * {@code FabricBlock}, which share this signature.
+     */
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
+            @Nullable BlockState queryState, @Nullable BlockPos queryPos) {
+        BlockState cover = connectsAs(level, pos, state);
+        return cover != null ? cover : state;
+    }
+
+    /**
+     * Whether a real neighbour leaves out its face against this frame, as glass does against more of the same
+     * glass. Overrides NeoForge's block extension; the frame's own faces are left out by its model.
+     */
+    public boolean hidesNeighborFace(BlockGetter level, BlockPos pos, BlockState state, BlockState neighborState,
+            Direction dir) {
+        BlockState cover = connectsAs(level, pos, state);
+        return cover != null && neighborState.skipRendering(cover, dir.getOpposite());
     }
 
     // Hooks for subclasses, matching the original's
