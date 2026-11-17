@@ -28,6 +28,7 @@ import com.carpentersblocks.block.coverable.CoverData;
 import com.carpentersblocks.block.coverable.CoverableBlockEntity;
 import com.carpentersblocks.block.slope.RailSlopes;
 import com.carpentersblocks.block.slope.Slope;
+import com.carpentersblocks.client.CoverCulling;
 import com.carpentersblocks.client.CoverQuads;
 import com.carpentersblocks.client.frame.FrameBuilder;
 import com.carpentersblocks.client.frame.FrameMesh;
@@ -42,6 +43,8 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
     private static final ModelProperty<Slope> RAIL_FILL = new ModelProperty<>();
     /** Each cover's own model data, as that block would have it here (CTM's connections and random picks). */
     private static final ModelProperty<Map<BlockState, ModelData>> COVER_MODEL_DATA = new ModelProperty<>();
+    /** Faces the cover hides against its neighbours; see {@link CoverCulling}. */
+    private static final ModelProperty<Set<Direction>> HIDDEN_FACES = new ModelProperty<>();
 
     private final FrameModels.Cache frames = new FrameModels.Cache();
     private final RailSlopeFill railFill = new RailSlopeFill();
@@ -66,6 +69,7 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
                 }
             }
             data.with(COVER_MODEL_DATA, coverData);
+            data.with(HIDDEN_FACES, CoverCulling.hiddenFaces(level, pos, state));
         }
         if (builder != null) {
             data.with(FRAME_KEY, builder.renderKey(level, pos, state));
@@ -79,6 +83,10 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
             ModelData data, @Nullable RenderType renderType) {
         if (state == null) {
             return super.getQuads(null, side, random, data, renderType);
+        }
+        Set<Direction> hidden = data.get(HIDDEN_FACES);
+        if (side != null && hidden != null && hidden.contains(side)) {
+            return List.of();
         }
         FrameBuilder builder = FrameModels.builder(state.getBlock());
         CoverQuads.CoverModels models = coverModels(data.get(COVER_MODEL_DATA));
@@ -152,11 +160,13 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
     /**
      * The model data the cover's own model asks for in the frame's place, or none if it can't work it out: a
      * machine's model may expect its own block entity there and fail on the frame's.
+     * The model sees the world through {@link CoverView}, so connected textures join other covered blocks and
+     * the real block.
      */
     private static ModelData coverModelData(BlockAndTintGetter level, BlockPos pos, BlockState cover) {
         try {
             return Minecraft.getInstance().getBlockRenderer().getBlockModel(cover)
-                    .getModelData(level, pos, cover, ModelData.EMPTY);
+                    .getModelData(new CoverView(level, pos, cover), pos, cover, ModelData.EMPTY);
         } catch (RuntimeException e) {
             return ModelData.EMPTY;
         }

@@ -2,6 +2,7 @@ package com.carpentersblocks.fabric.client;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
@@ -25,6 +26,7 @@ import com.carpentersblocks.block.coverable.CoverData;
 import com.carpentersblocks.block.coverable.CoverableBlockEntity;
 import com.carpentersblocks.block.slope.RailSlopes;
 import com.carpentersblocks.block.slope.Slope;
+import com.carpentersblocks.client.CoverCulling;
 import com.carpentersblocks.client.CoverQuads;
 import com.carpentersblocks.client.frame.FrameBuilder;
 import com.carpentersblocks.client.frame.FrameMesh;
@@ -64,7 +66,11 @@ public class FabricCoverModel extends ForwardingBakedModel {
 
         FrameMesh mesh = builder == null ? null : frames.mesh(builder, state, builder.renderKey(level, pos, state));
 
+        Set<Direction> hidden = data == null ? Set.of() : CoverCulling.hiddenFaces(level, pos, state);
         for (Direction cullFace : CULL_FACES) {
+            if (cullFace != null && hidden.contains(cullFace)) {
+                continue;
+            }
             List<CoverQuads.Part> parts = mesh == null
                     ? CoverQuads.build(wrapped, state, cullFace, data, random, ItemBlockRenderTypes::getChunkRenderType)
                     : CoverQuads.build(mesh.quads(cullFace), cullFace, data, random,
