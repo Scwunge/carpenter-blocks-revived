@@ -18,9 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -54,7 +54,11 @@ public final class AttributeItems {
      * {@code null} if the item can't be used as a cover.
      * <p>
      * As in the original, full blocks, slabs, panes and glass-like blocks qualify. Slabs cover as their double slab
-     * so the faces show the slab's texture.
+     * so the faces show the slab's texture. Unlike the original, a full block with a block entity (a machine, a
+     * cabinet, a modded storage block) qualifies too when it draws as a plain model: a cover keeps only its look.
+     * Blocks a block entity renderer draws (chests, beds, shulker boxes) have no model to show, so they don't: in
+     * 26.1 they no longer have a render shape of their own, so chests and beds go by their shape, and shulker boxes,
+     * the one such full cube, by name.
      */
     @Nullable
     public static BlockState coverStateFor(ItemStack stack, @Nullable Player player, InteractionHand hand,
@@ -80,7 +84,7 @@ public final class AttributeItems {
         }
 
         if (!allowed.test(defaultState)) {
-            if (block instanceof EntityBlock) {
+            if (block instanceof ShulkerBoxBlock) {
                 return null;
             }
             if (block instanceof SlabBlock) {

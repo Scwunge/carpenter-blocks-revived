@@ -1,0 +1,38 @@
+# Full blocks with a block entity as covers (machines, storage): frame (front row) beside the plain block (back row).
+# Needs Mekanism, AE2, Create, Handcrafted and FramedBlocks in neoforge/run/mods.
+cmd function cbtest:setup
+wait 40
+cmd kill @e[type=marker,tag=cbo]
+cmd execute at @s run summon marker ~ ~ ~ {Tags:["cbo"]}
+cmd gamemode spectator @s
+cmd execute at @e[tag=cbo,limit=1] run fill ~20 ~-1 ~-4 ~38 ~-1 ~8 minecraft:smooth_stone
+cmd execute at @e[tag=cbo,limit=1] run fill ~20 ~ ~-4 ~38 ~6 ~8 minecraft:air
+cmd execute at @e[tag=cbo,limit=1] run setblock ~22 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"mekanism:enrichment_chamber"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~24 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"mekanism:basic_bin"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~26 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"ae2:controller"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~28 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"ae2:crafting_unit"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~30 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"create:gearbox"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~32 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"handcrafted:oak_counter"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~34 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"framedblocks:framed_cube"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~36 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"allthemodium:ancient_leaves_bottom"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~22 ~ ~0 mekanism:enrichment_chamber
+cmd execute at @e[tag=cbo,limit=1] run setblock ~24 ~ ~0 mekanism:basic_bin
+cmd execute at @e[tag=cbo,limit=1] run setblock ~26 ~ ~0 ae2:controller
+cmd execute at @e[tag=cbo,limit=1] run setblock ~28 ~ ~0 ae2:crafting_unit
+cmd execute at @e[tag=cbo,limit=1] run setblock ~30 ~ ~0 create:gearbox
+cmd execute at @e[tag=cbo,limit=1] run setblock ~32 ~ ~0 handcrafted:oak_counter
+cmd execute at @e[tag=cbo,limit=1] run setblock ~34 ~ ~0 framedblocks:framed_cube
+cmd execute at @e[tag=cbo,limit=1] run setblock ~36 ~ ~0 allthemodium:ancient_leaves_bottom
+wait 100
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~29 ~2.8 ~8.5 165 20
+wait 60
+shot mc_front
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~24.5 ~1.8 ~5 150 15
+wait 60
+shot mc_close_left
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~33.5 ~1.8 ~5 150 15
+wait 60
+shot mc_close_right
+cmd gamemode creative @s
+cmd kill @e[type=marker,tag=cbo]
+wait 20
