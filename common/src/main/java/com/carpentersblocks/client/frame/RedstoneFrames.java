@@ -17,6 +17,7 @@ import com.carpentersblocks.block.redstone.CarpentersLeverBlock;
 import com.carpentersblocks.block.redstone.CarpentersPressurePlateBlock;
 import com.carpentersblocks.block.redstone.RedstoneGeometry;
 import com.carpentersblocks.block.redstone.SidedRedstoneBlock;
+import com.carpentersblocks.client.CoverTint;
 
 /**
  * Frame meshes of the redstone family, from {@link RedstoneGeometry}. The lever's handle and the daylight sensor's
@@ -34,7 +35,7 @@ public final class RedstoneFrames {
 
     private static final int WHITE = FixedQuads.NO_TINT;
     /** The original dimmed an idle sensor's redstone to half brightness. */
-    private static final int DIM = 0xFF808080;
+    private static final int DIM_RGB = 0x808080;
 
     private RedstoneFrames() {}
 
@@ -72,7 +73,7 @@ public final class RedstoneFrames {
             FixedQuads.box(mesh, RedstoneGeometry.attached(RedstoneGeometry.SENSOR_LAPIS, facing), LAPIS, WHITE);
             boolean active = state.getBlock() instanceof CarpentersDaylightSensorBlock sensor && sensor.isActive(state);
             for (Box part : RedstoneGeometry.SENSOR_REDSTONE) {
-                FixedQuads.box(mesh, RedstoneGeometry.attached(part, facing), REDSTONE, active ? WHITE : DIM);
+                FixedQuads.box(mesh, RedstoneGeometry.attached(part, facing), REDSTONE, active ? WHITE : CoverTint.color(DIM_RGB));
             }
         }
     };
