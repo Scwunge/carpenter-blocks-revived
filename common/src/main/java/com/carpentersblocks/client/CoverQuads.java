@@ -214,7 +214,9 @@ public final class CoverQuads {
                     dyed ? CoverTint.dye(slot) : -1));
             return;
         }
+        List<float[]> drawn = new ArrayList<>();
         for (BakedQuad coverQuad : coverQuads) {
+            int start = quads.size();
             BakedQuad.MaterialInfo material = coverQuad.materialInfo();
             int tint = dyed ? CoverTint.dye(slot)
                     : material.isTinted() ? CoverTint.cover(slot, material.tintIndex()) : -1;
@@ -226,6 +228,45 @@ public final class CoverQuads {
             } else {
                 addPartial(quads, frameQuad, coverQuad, face, bounds, tint);
             }
+            // A glowing cover quad keeps its light emission, which retexturing the frame's quad would drop
+            if (material.lightEmission() > frameQuad.materialInfo().lightEmission()) {
+                for (int i = start; i < quads.size(); ++i) {
+                    quads.set(i, Quads.withEmission(quads.get(i), material.lightEmission()));
+                }
+            }
+            lift(quads, start, face, overlaps(drawn, bounds));
+            drawn.add(bounds);
+        }
+    }
+
+    /** How far each overlapping quad of a cover stands off the one beneath it, in blocks: too little to see. */
+    private static final float LAYER_LIFT = 1.0E-3F;
+
+    /** How many of the cover quads already drawn on this face lie under {@code bounds}. */
+    private static int overlaps(List<float[]> drawn, float[] bounds) {
+        int count = 0;
+        for (float[] other : drawn) {
+            if (Math.min(bounds[2], other[2]) - Math.max(bounds[0], other[0]) > EPSILON
+                    && Math.min(bounds[3], other[3]) - Math.max(bounds[1], other[1]) > EPSILON) {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Moves the quads made from an overlay quad (a circuit over its base, say) off the quads beneath it. The overlay
+     * is often cut into smaller pieces than its base, so the two don't land on exactly the same depths and flicker
+     * through each other.
+     */
+    private static void lift(List<BakedQuad> quads, int start, Direction face, int level) {
+        if (level == 0) {
+            return;
+        }
+        float distance = LAYER_LIFT * level;
+        Vector3f offset = new Vector3f(face.getStepX(), face.getStepY(), face.getStepZ()).mul(distance);
+        for (int i = start; i < quads.size(); ++i) {
+            quads.set(i, Quads.moved(quads.get(i), offset));
         }
     }
 

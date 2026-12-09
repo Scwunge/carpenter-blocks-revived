@@ -135,6 +135,23 @@ public final class Quads {
                         FULL_EMISSION));
     }
 
+    /** {@code quad} with at least {@code emission} light emission, as glowing cover quads have. */
+    public static BakedQuad withEmission(BakedQuad quad, int emission) {
+        BakedQuad.MaterialInfo m = quad.materialInfo();
+        return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(),
+                quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(), quad.direction(),
+                new BakedQuad.MaterialInfo(m.sprite(), m.layer(), m.itemRenderType(), m.tintIndex(), m.shade(),
+                        Math.max(m.lightEmission(), emission)));
+    }
+
+    /** {@code quad} moved by {@code offset} blocks. */
+    public static BakedQuad moved(BakedQuad quad, Vector3fc offset) {
+        return new BakedQuad(new Vector3f(quad.position0()).add(offset), new Vector3f(quad.position1()).add(offset),
+                new Vector3f(quad.position2()).add(offset), new Vector3f(quad.position3()).add(offset),
+                quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(), quad.direction(),
+                quad.materialInfo());
+    }
+
     /** {@code quad} with another tint index, for quads a block color tints. */
     public static BakedQuad withTint(BakedQuad quad, int tintIndex) {
         BakedQuad.MaterialInfo m = quad.materialInfo();
