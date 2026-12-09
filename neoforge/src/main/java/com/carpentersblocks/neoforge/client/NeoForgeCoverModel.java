@@ -136,7 +136,11 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
                 continue;
             }
             BlockState cover = covers.cover(slot);
-            layers.add(cover == null ? CoverQuads.FRAME_LAYER : layerOf(cover));
+            if (cover == null) {
+                layers.add(CoverQuads.FRAME_LAYER);
+            } else {
+                layers.addAll(layersOf(cover));
+            }
             if (covers.overlay(slot) != null) {
                 layers.add(CoverQuads.OVERLAY_LAYER);
             }
@@ -185,14 +189,42 @@ public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
                     RandomSource random) {
                 ModelData modelData = coverData == null ? ModelData.EMPTY
                         : coverData.getOrDefault(cover, ModelData.EMPTY);
-                try {
-                    return model.getQuads(cover, side, random, modelData, null);
-                } catch (RuntimeException e) {
-                    // A model that needs its own block entity's data draws plain instead of breaking the chunk
-                    return model.getQuads(cover, side, random, ModelData.EMPTY, null);
-                }
+                return quadsIn(model, cover, side, random, modelData, null);
+            }
+
+            @Override
+            public List<RenderType> layers(BlockState cover) {
+                return layersOf(cover);
+            }
+
+            @Override
+            public List<BakedQuad> quads(BakedModel model, BlockState cover, @Nullable Direction side,
+                    RandomSource random, RenderType layer) {
+                ModelData modelData = coverData == null ? ModelData.EMPTY
+                        : coverData.getOrDefault(cover, ModelData.EMPTY);
+                return quadsIn(model, cover, side, random, modelData, layer);
             }
         };
+    }
+
+    private static List<BakedQuad> quadsIn(BakedModel model, BlockState cover, @Nullable Direction side,
+            RandomSource random, ModelData modelData, @Nullable RenderType layer) {
+        try {
+            return model.getQuads(cover, side, random, modelData, layer);
+        } catch (RuntimeException e) {
+            // A model that needs its own block entity's data draws plain instead of breaking the chunk
+            return model.getQuads(cover, side, random, ModelData.EMPTY, layer);
+        }
+    }
+
+    /** Every chunk layer the cover's own model renders in, its main one first. */
+    private static List<RenderType> layersOf(BlockState cover) {
+        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(cover);
+        List<RenderType> layers = new ArrayList<>();
+        for (RenderType type : model.getRenderTypes(cover, RandomSource.create(42L), ModelData.EMPTY)) {
+            layers.add(type);
+        }
+        return layers.isEmpty() ? List.of(RenderType.solid()) : layers;
     }
 
     /** First chunk layer the cover's own model renders in. */

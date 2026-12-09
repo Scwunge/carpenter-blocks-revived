@@ -1,7 +1,10 @@
 package com.carpentersblocks.client;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -62,6 +65,21 @@ public final class CoverQuads {
         default List<BakedQuad> quads(BakedModel model, BlockState cover, @Nullable Direction side,
                 RandomSource random) {
             return model.getQuads(cover, side, random);
+        }
+
+        /**
+         * Every chunk layer the cover renders in, its main one first. A block drawn as a base with an overlay on top
+         * in another layer (Chisel's circuits and platings, water and lava stone) needs each kept in its own layer:
+         * in one layer the two coplanar faces flicker against each other.
+         */
+        default List<RenderType> layers(BlockState cover) {
+            return List.of(layer(cover));
+        }
+
+        /** The cover's quads in one of its {@link #layers}; loaders that can't tell layers apart return them all. */
+        default List<BakedQuad> quads(BakedModel model, BlockState cover, @Nullable Direction side,
+                RandomSource random, RenderType layer) {
+            return quads(model, cover, side, random);
         }
     }
 
@@ -240,18 +258,35 @@ public final class CoverQuads {
     private static void addCover(List<Part> parts, BakedQuad frameQuad, Direction face, @Nullable Direction cullFace,
             BlockState cover, int slot, boolean dyed, RandomSource random, CoverModels models) {
         BakedModel coverModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(cover);
-        RenderType layer = models.layer(cover);
 
         // Panes and bars have no full faces; show their main texture, as the original did
-        List<BakedQuad> coverQuads = cover.getBlock() instanceof IronBarsBlock ? List.of()
-                : faceQuads(models, coverModel, cover, face, random);
-
-        if (coverQuads.isEmpty()) {
-            parts.add(new Part(retexture(frameQuad, coverModel.getParticleIcon(), dyed ? CoverTint.dye(slot) : -1),
-                    cullFace, layer));
-            return;
+        boolean any = false;
+        if (!(cover.getBlock() instanceof IronBarsBlock)) {
+            Set<BakedQuad> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            List<float[]> drawn = new ArrayList<>();
+            for (RenderType layer : models.layers(cover)) {
+                List<BakedQuad> coverQuads = new ArrayList<>();
+                for (BakedQuad quad : faceQuads(models, coverModel, cover, face, random, layer)) {
+                    // A model that ignores the layer it's asked for gives the same quads for each; draw them once
+                    if (seen.add(quad)) {
+                        coverQuads.add(quad);
+                    }
+                }
+                any |= !coverQuads.isEmpty();
+                addCoverQuads(parts, frameQuad, face, cullFace, coverQuads, slot, dyed, layer, drawn);
+            }
         }
+        if (!any) {
+            parts.add(new Part(retexture(frameQuad, coverModel.getParticleIcon(), dyed ? CoverTint.dye(slot) : -1),
+                    cullFace, models.layer(cover)));
+        }
+    }
+
+    private static void addCoverQuads(List<Part> parts, BakedQuad frameQuad, Direction face,
+            @Nullable Direction cullFace, List<BakedQuad> coverQuads, int slot, boolean dyed, RenderType layer,
+            List<float[]> drawn) {
         for (BakedQuad coverQuad : coverQuads) {
+            int start = parts.size();
             int tint = dyed ? CoverTint.dye(slot)
                     : coverQuad.isTinted() ? CoverTint.cover(slot, coverQuad.getTintIndex()) : -1;
             float[] bounds = faceBounds(coverQuad, face);
@@ -262,6 +297,78 @@ public final class CoverQuads {
             } else {
                 addPartial(parts, frameQuad, coverQuad, face, bounds, tint, cullFace, layer);
             }
+            glow(parts, start, coverQuad);
+            lift(parts, start, face, overlaps(drawn, bounds));
+            drawn.add(bounds);
+        }
+    }
+
+    /** Position of a vertex's packed light within its data, and the light of a quad that glows. */
+    private static final int LIGHT_OFFSET = 6;
+
+    /**
+     * Parts made from a glowing cover quad (Chisel's circuits light up in the dark) keep its baked light, which
+     * re-texturing the frame's quad would drop, and draw as glowing.
+     */
+    private static void glow(List<Part> parts, int start, BakedQuad coverQuad) {
+        int[] source = coverQuad.getVertices();
+        int light = source[LIGHT_OFFSET];
+        if (light == 0) {
+            return;
+        }
+        for (int i = start; i < parts.size(); ++i) {
+            Part part = parts.get(i);
+            int[] vertices = part.quad().getVertices().clone();
+            int stride = vertices.length / 4;
+            for (int vertex = 0; vertex < 4; ++vertex) {
+                vertices[vertex * stride + LIGHT_OFFSET] = light;
+            }
+            BakedQuad quad = part.quad();
+            parts.set(i, new Part(new BakedQuad(vertices, quad.getTintIndex(), quad.getDirection(), quad.getSprite(),
+                    quad.isShade()), part.cullFace(), part.layer(), true));
+        }
+    }
+
+    /** How far each overlapping layer of a cover stands off the one beneath it, in blocks: too little to see. */
+    private static final float LAYER_LIFT = 1.0E-3F;
+
+    /** How many of the cover quads already drawn on this face lie under {@code bounds}. */
+    private static int overlaps(List<float[]> drawn, float[] bounds) {
+        int count = 0;
+        for (float[] other : drawn) {
+            if (Math.min(bounds[2], other[2]) - Math.max(bounds[0], other[0]) > EPSILON
+                    && Math.min(bounds[3], other[3]) - Math.max(bounds[1], other[1]) > EPSILON) {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Moves the parts made from an overlay quad (Chisel's circuits over their base, lava stone's frame over its
+     * lava) off the quads beneath it. The overlay is often cut into smaller pieces than its base, so the two don't
+     * land on exactly the same depths and flicker through each other; the real block draws them from its own
+     * model, which happens to line them up.
+     */
+    private static void lift(List<Part> parts, int start, Direction face, int level) {
+        if (level == 0) {
+            return;
+        }
+        float distance = LAYER_LIFT * level;
+        float dx = face.getStepX() * distance, dy = face.getStepY() * distance, dz = face.getStepZ() * distance;
+        for (int i = start; i < parts.size(); ++i) {
+            Part part = parts.get(i);
+            BakedQuad quad = part.quad();
+            int[] vertices = quad.getVertices().clone();
+            int stride = vertices.length / 4;
+            for (int vertex = 0; vertex < 4; ++vertex) {
+                int offset = vertex * stride;
+                vertices[offset] = Float.floatToRawIntBits(Float.intBitsToFloat(vertices[offset]) + dx);
+                vertices[offset + 1] = Float.floatToRawIntBits(Float.intBitsToFloat(vertices[offset + 1]) + dy);
+                vertices[offset + 2] = Float.floatToRawIntBits(Float.intBitsToFloat(vertices[offset + 2]) + dz);
+            }
+            parts.set(i, new Part(new BakedQuad(vertices, quad.getTintIndex(), quad.getDirection(), quad.getSprite(),
+                    quad.isShade()), part.cullFace(), part.layer(), part.emissive()));
         }
     }
 
@@ -430,16 +537,16 @@ public final class CoverQuads {
 
     /** The cover model's quads facing {@code face}, whether or not the model marks them as culled. */
     private static List<BakedQuad> faceQuads(CoverModels models, BakedModel model, BlockState state, Direction face,
-            RandomSource random) {
+            RandomSource random, RenderType layer) {
         random.setSeed(SEED);
-        List<BakedQuad> culled = models.quads(model, state, face, random);
+        List<BakedQuad> culled = models.quads(model, state, face, random, layer);
         if (!culled.isEmpty()) {
             return culled;
         }
 
         random.setSeed(SEED);
         List<BakedQuad> facing = new ArrayList<>();
-        for (BakedQuad quad : models.quads(model, state, null, random)) {
+        for (BakedQuad quad : models.quads(model, state, null, random, layer)) {
             if (quad.getDirection() == face) {
                 facing.add(quad);
             }
