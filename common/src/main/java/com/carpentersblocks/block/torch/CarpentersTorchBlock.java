@@ -15,6 +15,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TorchBlock;
@@ -83,6 +84,15 @@ public class CarpentersTorchBlock extends SidedBlock {
     @Override
     protected boolean canAttach(Direction facing) {
         return facing != Direction.DOWN;
+    }
+
+    /** Standing, as a vanilla torch: the middle of the top is enough, so fences and walls hold one. */
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        if (state.getValue(FACING) == Direction.UP) {
+            return canSupportCenter(level, pos.below(), Direction.UP);
+        }
+        return super.canSurvive(state, level, pos);
     }
 
     // Relighting
