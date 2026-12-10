@@ -18,12 +18,12 @@ public final class FabricPlatform implements Platform {
 
     @Override
     public int flammability(BlockState state, BlockGetter level, BlockPos pos, Direction face) {
-        return FlammableBlockRegistry.getDefaultInstance().get(state.getBlock()).getBurnChance();
+        return FlammableBlockRegistry.getDefaultInstance().get(state.getBlock()).getSpreadChance();
     }
 
     @Override
     public int fireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction face) {
-        return FlammableBlockRegistry.getDefaultInstance().get(state.getBlock()).getSpreadChance();
+        return FlammableBlockRegistry.getDefaultInstance().get(state.getBlock()).getBurnChance();
     }
 
     /** Reads vanilla's strippables, which Fabric's StrippableBlockRegistry adds to. */
