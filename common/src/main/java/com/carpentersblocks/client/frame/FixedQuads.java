@@ -3,7 +3,6 @@ package com.carpentersblocks.client.frame;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
@@ -66,7 +65,7 @@ public final class FixedQuads {
     }
 
     /** One face of a box (pixels) with a sprite, UVs projected. */
-    public static BakedQuad face(Box box, Direction face, TextureAtlasSprite sprite, int tintIndex) {
+    public static LayeredQuad face(Box box, Direction face, TextureAtlasSprite sprite, int tintIndex) {
         Vector3f[] quad = faceCorners(box, face);
         float[][] uv = new float[4][];
         for (int i = 0; i < 4; ++i) {
@@ -76,7 +75,7 @@ public final class FixedQuads {
     }
 
     /** One face of a box (pixels) with its projected UVs turned {@code quarterTurns} times about the middle. */
-    public static BakedQuad face(Box box, Direction face, TextureAtlasSprite sprite, int tintIndex, int quarterTurns) {
+    public static LayeredQuad face(Box box, Direction face, TextureAtlasSprite sprite, int tintIndex, int quarterTurns) {
         Vector3f[] quad = faceCorners(box, face);
         float[][] uv = new float[4][];
         for (int i = 0; i < 4; ++i) {
@@ -104,10 +103,10 @@ public final class FixedQuads {
      * mapped onto a rectangle of the sprite in pixels: {@code ends} for its foot and tip, {@code sides} for the rest,
      * each as {u1, v1, u2, v2}.
      */
-    public static List<BakedQuad> stick(Vector3f[] corners, Identifier texture, float[] ends, float[] sides,
+    public static List<LayeredQuad> stick(Vector3f[] corners, Identifier texture, float[] ends, float[] sides,
             int tintIndex) {
         TextureAtlasSprite sprite = sprite(texture);
-        List<BakedQuad> quads = new ArrayList<>(6);
+        List<LayeredQuad> quads = new ArrayList<>(6);
         for (int face = 0; face < 6; ++face) {
             float[] r = face < 2 ? ends : sides;
             // As the original's drawVertex order: (u1, v2), (u2, v2), (u2, v1), (u1, v1)
@@ -123,7 +122,7 @@ public final class FixedQuads {
     }
 
     /** A quad from four corners (block units) and their UVs (0 to 1 across the sprite), in the cutout layer. */
-    public static BakedQuad bake(Vector3f[] corners, float[][] uv, TextureAtlasSprite sprite, int tintIndex) {
+    public static LayeredQuad bake(Vector3f[] corners, float[][] uv, TextureAtlasSprite sprite, int tintIndex) {
         return Quads.bake(corners, uv, Quads.material(sprite, ChunkSectionLayer.CUTOUT, tintIndex, true, 0));
     }
 }

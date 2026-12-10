@@ -15,14 +15,14 @@ Blocks that take on the look of any block you apply to them. A port of Mineshopp
 [[dependencies.carpentersblocks]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.1.2,)"
+versionRange = "[21.11.48,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.carpentersblocks]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.1.2,26.2)"
+versionRange = "[1.21.11,1.22)"
 ordering = "NONE"
 side = "BOTH"
 

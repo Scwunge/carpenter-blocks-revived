@@ -24,7 +24,7 @@ public final class FabricGameTests {
             return;
         }
         CBGameTests.registerFunctions((id, function) -> Registry.register(BuiltInRegistries.TEST_FUNCTION, id, function));
-        DynamicRegistrySetupCallback.EVENT.register(view -> view.<TestEnvironmentDefinition<?>>getOptional(
+        DynamicRegistrySetupCallback.EVENT.register(view -> view.<TestEnvironmentDefinition>getOptional(
                 Registries.TEST_ENVIRONMENT).ifPresent(environments -> view.<GameTestInstance>getOptional(
                         Registries.TEST_INSTANCE).ifPresent(instances -> CBGameTests.registerInstances(
                                 (id, environment) -> Registry.registerForHolder(environments, id, environment),

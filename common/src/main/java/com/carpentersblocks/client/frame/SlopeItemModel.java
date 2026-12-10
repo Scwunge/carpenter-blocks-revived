@@ -8,14 +8,15 @@ import java.util.Map;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.item.CuboidItemModelWrapper;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.item.BlockModelWrapper;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.item.ModelRenderProperties;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ResolvedModel;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ItemOwner;
@@ -23,7 +24,6 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4fc;
 import org.joml.Vector3fc;
 
 import com.carpentersblocks.CarpentersBlocks;
@@ -42,15 +42,13 @@ public final class SlopeItemModel implements ItemModel {
             .xmap(Unbaked::new, Unbaked::model);
 
     private final ModelRenderProperties properties;
-    private final Matrix4fc transformation;
     /** Built on first use, once the block atlas holds the frame's sprites. */
     private final Map<SlopeKind, Shown> kinds = new EnumMap<>(SlopeKind.class);
 
     private record Shown(List<BakedQuad> quads, Vector3fc[] extents) {}
 
-    private SlopeItemModel(ModelRenderProperties properties, Matrix4fc transformation) {
+    private SlopeItemModel(ModelRenderProperties properties) {
         this.properties = properties;
-        this.transformation = transformation;
     }
 
     @Override
@@ -62,7 +60,7 @@ public final class SlopeItemModel implements ItemModel {
         Shown shown = shown(kind);
         ItemStackRenderState.LayerRenderState layer = output.newLayer();
         layer.setExtents(shown::extents);
-        layer.setLocalTransform(transformation);
+        layer.setRenderType(Sheets.cutoutBlockSheet());
         properties.applyToLayer(layer, displayContext);
         layer.prepareQuadList().addAll(shown.quads());
     }
@@ -72,11 +70,11 @@ public final class SlopeItemModel implements ItemModel {
             FrameMesh mesh = new FrameMesh();
             SlopeFrames.build(k.display, mesh);
             List<BakedQuad> quads = new ArrayList<>();
-            quads.addAll(mesh.quads(null).stream().map(FrameMesh.Quad::quad).toList());
+            quads.addAll(mesh.quads(null).stream().map(quad -> quad.quad().quad()).toList());
             for (Direction direction : Direction.values()) {
-                quads.addAll(mesh.quads(direction).stream().map(FrameMesh.Quad::quad).toList());
+                quads.addAll(mesh.quads(direction).stream().map(quad -> quad.quad().quad()).toList());
             }
-            return new Shown(List.copyOf(quads), CuboidItemModelWrapper.computeExtents(quads));
+            return new Shown(List.copyOf(quads), BlockModelWrapper.computeExtents(quads));
         });
     }
 
@@ -88,12 +86,11 @@ public final class SlopeItemModel implements ItemModel {
         }
 
         @Override
-        public ItemModel bake(BakingContext context, Matrix4fc transformation) {
+        public ItemModel bake(BakingContext context) {
             ModelBaker baker = context.blockModelBaker();
             ResolvedModel resolved = baker.getModel(model);
             return new SlopeItemModel(
-                    ModelRenderProperties.fromResolvedModel(baker, resolved, resolved.getTopTextureSlots()),
-                    transformation);
+                    ModelRenderProperties.fromResolvedModel(baker, resolved, resolved.getTopTextureSlots()));
         }
 
         @Override

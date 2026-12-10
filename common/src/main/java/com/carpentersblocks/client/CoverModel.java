@@ -6,14 +6,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -27,6 +27,7 @@ import com.carpentersblocks.block.slope.Slope;
 import com.carpentersblocks.client.frame.FrameBuilder;
 import com.carpentersblocks.client.frame.FrameMesh;
 import com.carpentersblocks.client.frame.FrameModels;
+import com.carpentersblocks.client.frame.LayeredQuad;
 import com.carpentersblocks.client.frame.Quads;
 import com.carpentersblocks.client.frame.RailSlopeFill;
 
@@ -52,34 +53,34 @@ public final class CoverModel {
     }
 
     /** The block's quads, grouped by cull face. */
-    public Part part(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
+    public Mesh part(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
         FrameBuilder builder = FrameModels.builder(state.getBlock());
         CoverData data = coverData(level, pos, state, builder);
         FrameMesh mesh = builder == null ? null : frames.mesh(builder, state, builder.renderKey(level, pos, state));
 
-        List<BakedQuad> unculled = new ArrayList<>(quads(mesh, null, data, random));
+        List<LayeredQuad> unculled = new ArrayList<>(quads(mesh, null, data, random));
         Slope fill = RailSlopes.slopeAbove(level, pos, state);
         if (fill != null) {
             unculled.addAll(CoverQuads.buildFill(railFill.mesh(fill).quads(null), data, random));
         }
-        Map<Direction, List<BakedQuad>> culled = new EnumMap<>(Direction.class);
+        Map<Direction, List<LayeredQuad>> culled = new EnumMap<>(Direction.class);
         Set<Direction> hidden = data == null ? Set.of() : CoverCulling.hiddenFaces(level, pos, state);
         for (Direction cullFace : Direction.values()) {
             if (hidden.contains(cullFace)) {
                 continue;
             }
-            List<BakedQuad> quads = quads(mesh, cullFace, data, random);
+            List<LayeredQuad> quads = quads(mesh, cullFace, data, random);
             if (!quads.isEmpty()) {
                 culled.put(cullFace, quads);
             }
         }
-        return new Part(culled, unculled, frame.particleMaterial(), materialFlags(culled, unculled));
+        return new Mesh(culled, unculled);
     }
 
     /** The particles of the block: its cover's, or the frame's. */
-    public Material.Baked particleMaterial(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+    public TextureAtlasSprite particleIcon(BlockAndTintGetter level, BlockPos pos, BlockState state) {
         BlockState source = particleSource(level, pos);
-        return source != null ? Quads.model(source).particleMaterial() : frame.particleMaterial();
+        return source != null ? Quads.model(source).particleIcon() : frame.particleIcon();
     }
 
     /**
@@ -98,7 +99,7 @@ public final class CoverModel {
         return source != null && !(source.getBlock() instanceof CoverableBlock) ? source : null;
     }
 
-    private List<BakedQuad> quads(@Nullable FrameMesh mesh, @Nullable Direction cullFace, @Nullable CoverData data,
+    private List<LayeredQuad> quads(@Nullable FrameMesh mesh, @Nullable Direction cullFace, @Nullable CoverData data,
             RandomSource random) {
         return mesh == null ? CoverQuads.build(frame, cullFace, data, random)
                 : CoverQuads.build(mesh.quads(cullFace), cullFace, data, random);
@@ -113,31 +114,48 @@ public final class CoverModel {
                 : null;
     }
 
-    private static int materialFlags(Map<Direction, List<BakedQuad>> culled, List<BakedQuad> unculled) {
-        int flags = 0;
-        for (BakedQuad quad : unculled) {
-            flags |= quad.materialInfo().flags();
-        }
-        for (List<BakedQuad> quads : culled.values()) {
-            for (BakedQuad quad : quads) {
-                flags |= quad.materialInfo().flags();
-            }
-        }
-        return flags;
-    }
+    /** The quads of one block, by cull face. */
+    public record Mesh(Map<Direction, List<LayeredQuad>> culled, List<LayeredQuad> unculled) {
 
-    /** The quads of one block, drawn with ambient occlusion as vanilla blocks are. */
-    public record Part(Map<Direction, List<BakedQuad>> culled, List<BakedQuad> unculled,
-            Material.Baked particleMaterial, int materialFlags) implements BlockStateModelPart {
-
-        @Override
-        public List<BakedQuad> getQuads(@Nullable Direction direction) {
+        public List<LayeredQuad> quads(@Nullable Direction direction) {
             return direction == null ? unculled : culled.getOrDefault(direction, List.of());
         }
 
-        @Override
-        public boolean useAmbientOcclusion() {
-            return true;
+        /**
+         * The quads split by the chunk layer each draws in, lowest layer first, for a model that hands the game one
+         * part per layer. Each part draws with ambient occlusion, as vanilla blocks do.
+         */
+        public List<Layer> byLayer() {
+            Map<ChunkSectionLayer, Layer> layers = new EnumMap<>(ChunkSectionLayer.class);
+            for (LayeredQuad quad : unculled) {
+                layers.computeIfAbsent(quad.layer(), Layer::new).unculled.add(quad.quad());
+            }
+            for (Map.Entry<Direction, List<LayeredQuad>> entry : culled.entrySet()) {
+                for (LayeredQuad quad : entry.getValue()) {
+                    layers.computeIfAbsent(quad.layer(), Layer::new).culled
+                            .computeIfAbsent(entry.getKey(), d -> new ArrayList<>()).add(quad.quad());
+                }
+            }
+            return List.copyOf(layers.values());
+        }
+    }
+
+    /** The quads of one block that draw in one chunk layer. */
+    public static final class Layer {
+        private final ChunkSectionLayer layer;
+        private final Map<Direction, List<BakedQuad>> culled = new EnumMap<>(Direction.class);
+        private final List<BakedQuad> unculled = new ArrayList<>();
+
+        private Layer(ChunkSectionLayer layer) {
+            this.layer = layer;
+        }
+
+        public ChunkSectionLayer layer() {
+            return layer;
+        }
+
+        public List<BakedQuad> quads(@Nullable Direction direction) {
+            return direction == null ? unculled : culled.getOrDefault(direction, List.of());
         }
     }
 }

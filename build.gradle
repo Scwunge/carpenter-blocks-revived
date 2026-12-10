@@ -1,8 +1,8 @@
-// Minecraft 26.1 ships unobfuscated, so there are no mappings: Fabric builds with Fabric Loom and NeoForge with
-// ModDevGradle. The common project compiles against vanilla (NeoForm), and each loader compiles the common sources
+// Minecraft 1.21.11 is the last obfuscated release: Fabric builds with Fabric Loom (remapping, Mojang's names) and
+// NeoForge with ModDevGradle. The common project compiles against vanilla (NeoForm), and each loader compiles the common sources
 // in with its own (see loader.gradle).
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.15.5' apply false
+    id 'net.fabricmc.fabric-loom-remap' version '1.15.5' apply false
     id 'net.neoforged.moddev' version '2.0.148' apply false
 }
 
@@ -37,6 +37,7 @@ subprojects {
 
     tasks.withType(JavaCompile).configureEach {
         it.options.encoding = 'UTF-8'
+        it.options.compilerArgs += ['-Xmaxerrs', '2000']
     }
 
     // The LGPL asks for its text to travel with the jars

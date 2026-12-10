@@ -34,6 +34,7 @@ neoForge {
 }
 
 dependencies {
+    compileOnly("me.shedaniel.cloth:basic-math:0.6.1") { transitive = false }
     compileOnly "maven.modrinth:jade:$rootProject.jade_neoforge_version"
     // Optional: only for the annotation REI scans for on NeoForge (see NeoForgeReiPlugin)
     compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:$rootProject.rei_version") { transitive = false }

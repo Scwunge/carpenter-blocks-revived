@@ -7,7 +7,7 @@ import java.util.Set;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.world.level.block.Block;
 
@@ -28,7 +28,7 @@ public class CarpentersBlocksFabricClient implements ClientModInitializer {
         List<Block> blocks = ModContent.coverableBlocks();
         ClientFrames.registerAll();
         SlopeSelectClient.sender = ClientPlayNetworking::send;
-        BlockColorRegistry.register(CoverTint.SOURCES, blocks.toArray(Block[]::new));
+        ColorProviderRegistry.BLOCK.register(CoverTint.INSTANCE, blocks.toArray(Block[]::new));
         ItemModelsAccessor.carpentersblocks$idMapper().put(SlopeItemModel.TYPE, SlopeItemModel.MAP_CODEC);
         if (TileContent.CARPENTERS_TILE != null) {
             EntityRendererRegistry.register(TileContent.CARPENTERS_TILE, CarpentersTileRenderer::new);

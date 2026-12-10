@@ -158,7 +158,7 @@ public final class AutoShots {
                     CharacterEvent.class);
             charTyped.setAccessible(true);
             for (int codePoint : arg.codePoints().toArray()) {
-                charTyped.invoke(mc.keyboardHandler, mc.getWindow().handle(), new CharacterEvent(codePoint));
+                charTyped.invoke(mc.keyboardHandler, mc.getWindow().handle(), new CharacterEvent(codePoint, 0));
             }
         } else if (line.startsWith("key ")) {
             int key = InputConstants.getKey("key.keyboard." + arg).getValue();

@@ -2,7 +2,6 @@ package com.carpentersblocks.client.frame;
 
 import java.util.List;
 
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,7 +67,7 @@ public final class TorchFrames {
     };
 
     private static void addFlame(FrameMesh mesh, Vector3f[] corners, TorchFlame flame) {
-        for (BakedQuad quad : FixedQuads.stick(corners, flameTexture(flame), HEAD_UV, HEAD_UV, FixedQuads.NO_TINT)) {
+        for (LayeredQuad quad : FixedQuads.stick(corners, flameTexture(flame), HEAD_UV, HEAD_UV, FixedQuads.NO_TINT)) {
             mesh.fixed(quad);
         }
     }

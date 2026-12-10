@@ -1,10 +1,10 @@
 package com.carpentersblocks.entity;
 
-import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
@@ -221,7 +221,7 @@ public class CarpentersTileEntity extends HangingEntity {
 
     /** Hammer right-click: previous design, or a quarter turn when sneaking. Sneak + dye: color. */
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+    public InteractionResult interactAt(Player player, Vec3 location, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         boolean hammer = stack.getItem() instanceof ICarpentersHammer;
         DyeColor dye = hammer ? null : AttributeItems.anyDyeFor(stack);

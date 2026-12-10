@@ -2,26 +2,27 @@ package com.carpentersblocks.neoforge.client;
 
 import java.util.Map;
 
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 
 import com.carpentersblocks.client.CoverTint;
 import com.carpentersblocks.client.SlopeSelectClient;
 import com.carpentersblocks.client.entity.CarpentersTileRenderer;
 import com.carpentersblocks.client.frame.ClientFrames;
+import com.carpentersblocks.client.frame.Quads;
 import com.carpentersblocks.client.frame.SlopeItemModel;
 import com.carpentersblocks.registry.ModContent;
 import com.carpentersblocks.registry.TileContent;
@@ -32,7 +33,11 @@ public final class CarpentersBlocksNeoForgeClient {
 
     public static void init(IEventBus modBus) {
         // Blocks exist only after registration, so code-built frames are registered at client setup
-        modBus.addListener((FMLClientSetupEvent event) -> ClientFrames.registerAll());
+        modBus.addListener((FMLClientSetupEvent event) -> {
+            ClientFrames.registerAll();
+            // A model part chooses its own chunk layer here
+            Quads.partLayer = (part, state) -> part.getRenderType(state);
+        });
         modBus.addListener(CarpentersBlocksNeoForgeClient::wrapModels);
         modBus.addListener(CarpentersBlocksNeoForgeClient::registerColors);
         modBus.addListener((RegisterItemModelsEvent event) ->
@@ -72,7 +77,7 @@ public final class CarpentersBlocksNeoForgeClient {
         }
     }
 
-    private static void registerColors(RegisterColorHandlersEvent.BlockTintSources event) {
-        event.register(CoverTint.SOURCES, ModContent.coverableBlocks().toArray(Block[]::new));
+    private static void registerColors(RegisterColorHandlersEvent.Block event) {
+        event.register(CoverTint.INSTANCE, ModContent.coverableBlocks().toArray(Block[]::new));
     }
 }

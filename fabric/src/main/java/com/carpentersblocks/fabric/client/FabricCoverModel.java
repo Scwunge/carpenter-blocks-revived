@@ -3,19 +3,19 @@ package com.carpentersblocks.fabric.client;
 import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.sprite.Material;
+import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.carpentersblocks.client.CoverModel;
+import com.carpentersblocks.client.frame.LayeredQuad;
 
 /** Fabric Renderer API model that draws the frame re-textured with its covers. */
 public class FabricCoverModel extends WrapperBlockStateModel {
@@ -33,13 +33,15 @@ public class FabricCoverModel extends WrapperBlockStateModel {
     @Override
     public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state,
             RandomSource random, Predicate<@Nullable Direction> cullTest) {
-        CoverModel.Part part = cover.part(level, pos, state, random);
+        CoverModel.Mesh mesh = cover.part(level, pos, state, random);
         for (Direction cullFace : CULL_FACES) {
             if (cullFace != null && cullTest.test(cullFace)) {
                 continue;
             }
-            for (BakedQuad quad : part.getQuads(cullFace)) {
-                emitter.fromBakedQuad(quad);
+            for (LayeredQuad quad : mesh.quads(cullFace)) {
+                // Each quad draws in its own layer; the quad carries its own light emission
+                emitter.fromBakedQuad(quad.quad());
+                emitter.renderLayer(quad.layer());
                 emitter.cullFace(cullFace);
                 emitter.emit();
             }
@@ -54,12 +56,7 @@ public class FabricCoverModel extends WrapperBlockStateModel {
     }
 
     @Override
-    public Material.Baked particleMaterial(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        return cover.particleMaterial(level, pos, state);
-    }
-
-    @Override
-    public int materialFlags(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
-        return cover.part(level, pos, state, random).materialFlags();
+    public TextureAtlasSprite particleSprite(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+        return cover.particleIcon(level, pos, state);
     }
 }

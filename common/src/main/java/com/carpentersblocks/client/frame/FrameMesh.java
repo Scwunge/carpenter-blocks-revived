@@ -6,7 +6,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
@@ -34,8 +33,8 @@ public final class FrameMesh {
      * A frame quad and, for sloped quads, how covers texture it. Fixed quads keep their own texture, layer and light
      * under covers.
      */
-    public record Quad(BakedQuad quad, @Nullable Sloped sloped, boolean fixed) {
-        public Quad(BakedQuad quad, @Nullable Sloped sloped) {
+    public record Quad(LayeredQuad quad, @Nullable Sloped sloped, boolean fixed) {
+        public Quad(LayeredQuad quad, @Nullable Sloped sloped) {
             this(quad, sloped, false);
         }
     }
@@ -77,19 +76,19 @@ public final class FrameMesh {
     }
 
     /** Adds a ready-made, unculled quad that covers never re-texture, such as a lever handle or an inlay. */
-    public FrameMesh fixed(BakedQuad quad) {
+    public FrameMesh fixed(LayeredQuad quad) {
         unculled.add(new Quad(quad, null, true));
         return this;
     }
 
     /** Adds a fixed quad drawn in the translucent layer, such as a pane when panes are see-through. */
-    public FrameMesh fixedTranslucent(BakedQuad quad) {
+    public FrameMesh fixedTranslucent(LayeredQuad quad) {
         unculled.add(new Quad(Quads.withLayer(quad, ChunkSectionLayer.TRANSLUCENT), null, true));
         return this;
     }
 
     /** Adds a fixed quad that glows: full brightness, no shading, as the original's lit safe lights. */
-    public FrameMesh fixedEmissive(BakedQuad quad) {
+    public FrameMesh fixedEmissive(LayeredQuad quad) {
         unculled.add(new Quad(Quads.emissive(quad), null, true));
         return this;
     }
@@ -182,7 +181,7 @@ public final class FrameMesh {
         return this;
     }
 
-    private static BakedQuad bake(Vector3f[] corners, Vector3f normal, Direction face, Direction projection,
+    private static LayeredQuad bake(Vector3f[] corners, Vector3f normal, Direction face, Direction projection,
             TextureAtlasSprite sprite, float raise) {
         Vector3f[] raised = new Vector3f[4];
         float[][] uv = new float[4][];

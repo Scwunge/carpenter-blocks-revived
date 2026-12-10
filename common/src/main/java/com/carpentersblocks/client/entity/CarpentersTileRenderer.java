@@ -9,11 +9,10 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -26,6 +25,7 @@ import com.carpentersblocks.CarpentersBlocks;
 import com.carpentersblocks.block.barrier.Box;
 import com.carpentersblocks.block.design.DesignList;
 import com.carpentersblocks.client.frame.FixedQuads;
+import com.carpentersblocks.client.frame.LayeredQuad;
 import com.carpentersblocks.entity.CarpentersTileEntity;
 import com.carpentersblocks.entity.TileGeometry;
 
@@ -89,7 +89,7 @@ public class CarpentersTileRenderer extends EntityRenderer<CarpentersTileEntity,
         super.submit(state, poseStack, collector, camera);
     }
 
-    private static void put(VertexConsumer buffer, PoseStack.Pose pose, BakedQuad quad, int color, int light) {
+    private static void put(VertexConsumer buffer, PoseStack.Pose pose, LayeredQuad quad, int color, int light) {
         Matrix4f matrix = pose.pose();
         Vector3f normal = pose.transformNormal(quad.direction().getUnitVec3f(), new Vector3f());
         for (int vertex = 0; vertex < 4; ++vertex) {

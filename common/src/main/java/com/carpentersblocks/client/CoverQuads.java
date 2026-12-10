@@ -3,10 +3,9 @@ package com.carpentersblocks.client;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -27,6 +26,8 @@ import com.carpentersblocks.block.coverable.Overlay;
 import com.carpentersblocks.block.slope.SlopedCoverFace;
 import com.carpentersblocks.client.frame.FixedQuads;
 import com.carpentersblocks.client.frame.FrameMesh;
+import com.carpentersblocks.client.frame.LayeredQuad;
+import com.carpentersblocks.client.frame.QuadMaterial;
 import com.carpentersblocks.client.frame.Quads;
 
 /**
@@ -55,33 +56,31 @@ public final class CoverQuads {
     private CoverQuads() {}
 
     /** Quads for one cull face ({@code null} for unculled quads) of a frame model from JSON. */
-    public static List<BakedQuad> build(BlockStateModel frame, @Nullable Direction cullFace, @Nullable CoverData data,
+    public static List<LayeredQuad> build(BlockStateModel frame, @Nullable Direction cullFace, @Nullable CoverData data,
             RandomSource random) {
-        random.setSeed(SEED);
-        List<BlockStateModelPart> parts = new ArrayList<>();
-        frame.collectParts(random, parts);
+        List<Quads.Part> parts = Quads.parts(frame, random, SEED, FRAME_LAYER);
         List<FrameMesh.Quad> frameQuads = new ArrayList<>();
-        for (BakedQuad quad : Quads.quads(parts, cullFace)) {
+        for (LayeredQuad quad : Quads.quads(parts, cullFace)) {
             frameQuads.add(new FrameMesh.Quad(quad, null));
         }
         return build(frameQuads, cullFace, data, random);
     }
 
     /** Quads for one cull face of a code-built frame (see {@link FrameMesh}). */
-    public static List<BakedQuad> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
+    public static List<LayeredQuad> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
             @Nullable CoverData data, RandomSource random) {
         return build(frameQuads, cullFace, data, random, true);
     }
 
     /** Quads of the rail slope fill: the base cover only, without side covers, as the original drew it. */
-    public static List<BakedQuad> buildFill(List<FrameMesh.Quad> frameQuads, @Nullable CoverData data,
+    public static List<LayeredQuad> buildFill(List<FrameMesh.Quad> frameQuads, @Nullable CoverData data,
             RandomSource random) {
         return build(frameQuads, null, data, random, false);
     }
 
-    private static List<BakedQuad> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
+    private static List<LayeredQuad> build(List<FrameMesh.Quad> frameQuads, @Nullable Direction cullFace,
             @Nullable CoverData data, RandomSource random, boolean sideCovers) {
-        List<BakedQuad> quads = new ArrayList<>(frameQuads.size() * 2);
+        List<LayeredQuad> quads = new ArrayList<>(frameQuads.size() * 2);
         if (data == null || data.isEmpty()) {
             for (FrameMesh.Quad frameQuad : frameQuads) {
                 quads.add(frameQuad.quad());
@@ -94,7 +93,7 @@ public final class CoverQuads {
                 quads.add(meshQuad.quad());
                 continue;
             }
-            BakedQuad frameQuad = meshQuad.quad();
+            LayeredQuad frameQuad = meshQuad.quad();
             addSlot(quads, frameQuad, meshQuad.sloped(), data, CoverData.BASE, random);
 
             int side = frameQuad.direction().get3DDataValue();
@@ -106,7 +105,7 @@ public final class CoverQuads {
     }
 
     /** One frame quad drawn with the cover, overlay and chisel design of a slot, as the original's {@code renderSide}. */
-    private static void addSlot(List<BakedQuad> quads, BakedQuad frameQuad, @Nullable FrameMesh.Sloped sloped,
+    private static void addSlot(List<LayeredQuad> quads, LayeredQuad frameQuad, @Nullable FrameMesh.Sloped sloped,
             CoverData data, int slot, RandomSource random) {
         Direction face = frameQuad.direction();
         BlockState cover = data.cover(slot);
@@ -146,7 +145,7 @@ public final class CoverQuads {
      * the base behind them. A plate on the block's edge reaches into the neighbor's space and is culled with the
      * face; its UVs come from that space, as the original drew it there.
      */
-    private static void addSideCover(List<BakedQuad> quads, BakedQuad frameQuad, @Nullable Direction cullFace,
+    private static void addSideCover(List<LayeredQuad> quads, LayeredQuad frameQuad, @Nullable Direction cullFace,
             CoverData data, int slot, RandomSource random) {
         Direction side = frameQuad.direction();
         BlockState cover = data.cover(slot);
@@ -186,7 +185,7 @@ public final class CoverQuads {
             for (int i = 0; i < 4; ++i) {
                 uv[i] = FrameMesh.project(new Vector3f(corners[i]).sub(uvShift), face);
             }
-            BakedQuad quad = Quads.bake(corners, uv, face, frameQuad.materialInfo());
+            LayeredQuad quad = Quads.bake(corners, uv, face, frameQuad.materialInfo());
             addSlot(quads, quad, null, data, slot, random);
         }
     }
@@ -200,24 +199,23 @@ public final class CoverQuads {
         return SlopedCoverFace.of(cover, sloped.positive(), sloped.side(), sloped.wedge());
     }
 
-    private static void addCover(List<BakedQuad> quads, BakedQuad frameQuad, Direction face, BlockState cover,
+    private static void addCover(List<LayeredQuad> quads, LayeredQuad frameQuad, Direction face, BlockState cover,
             int slot, boolean dyed, RandomSource random) {
         // Panes and bars have no full faces; show their main texture, as the original did
-        List<BakedQuad> coverQuads = cover.getBlock() instanceof IronBarsBlock ? List.of()
+        List<LayeredQuad> coverQuads = cover.getBlock() instanceof IronBarsBlock ? List.of()
                 : faceQuads(cover, face, random);
 
         if (coverQuads.isEmpty()) {
-            BlockStateModel coverModel = Quads.model(cover);
-            ChunkSectionLayer layer = coverModel.hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT)
+            ChunkSectionLayer layer = ItemBlockRenderTypes.getChunkRenderType(cover) == ChunkSectionLayer.TRANSLUCENT
                     ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.CUTOUT;
-            quads.add(Quads.retexture(frameQuad, coverModel.particleMaterial().sprite(), layer,
+            quads.add(Quads.retexture(frameQuad, Quads.model(cover).particleIcon(), layer,
                     dyed ? CoverTint.dye(slot) : -1));
             return;
         }
         List<float[]> drawn = new ArrayList<>();
-        for (BakedQuad coverQuad : coverQuads) {
+        for (LayeredQuad coverQuad : coverQuads) {
             int start = quads.size();
-            BakedQuad.MaterialInfo material = coverQuad.materialInfo();
+            QuadMaterial material = coverQuad.materialInfo();
             int tint = dyed ? CoverTint.dye(slot)
                     : material.isTinted() ? CoverTint.cover(slot, material.tintIndex()) : -1;
             float[] bounds = faceBounds(coverQuad, face);
@@ -259,7 +257,7 @@ public final class CoverQuads {
      * is often cut into smaller pieces than its base, so the two don't land on exactly the same depths and flicker
      * through each other.
      */
-    private static void lift(List<BakedQuad> quads, int start, Direction face, int level) {
+    private static void lift(List<LayeredQuad> quads, int start, Direction face, int level) {
         if (level == 0) {
             return;
         }
@@ -273,7 +271,7 @@ public final class CoverQuads {
     private static final float EPSILON = 1.0E-4F;
 
     /** Where a cover quad lies on its face, as {@code {minU, minV, maxU, maxV}} of {@link FrameMesh#project}. */
-    private static float[] faceBounds(BakedQuad quad, Direction face) {
+    private static float[] faceBounds(LayeredQuad quad, Direction face) {
         float[] bounds = { Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE };
         for (float[] p : faceCoords(quad, face)) {
             bounds[0] = Math.min(bounds[0], p[0]);
@@ -284,7 +282,7 @@ public final class CoverQuads {
         return bounds;
     }
 
-    private static float[][] faceCoords(BakedQuad quad, Direction face) {
+    private static float[][] faceCoords(LayeredQuad quad, Direction face) {
         float[][] coords = new float[4][];
         for (int vertex = 0; vertex < 4; ++vertex) {
             coords[vertex] = FrameMesh.project(new Vector3f(quad.position(vertex)), face);
@@ -297,7 +295,7 @@ public final class CoverQuads {
      * the frame quad is clipped to that part and takes the cover quad's own UVs there, instead of stretching each
      * piece over the whole face.
      */
-    private static void addPartial(List<BakedQuad> quads, BakedQuad frameQuad, BakedQuad coverQuad, Direction face,
+    private static void addPartial(List<LayeredQuad> quads, LayeredQuad frameQuad, LayeredQuad coverQuad, Direction face,
             float[] bounds, int tint) {
         // Where on the face each frame vertex is, read from its UVs as retexturing does
         float[][] frameCoords = Quads.uvs(frameQuad);
@@ -316,8 +314,8 @@ public final class CoverQuads {
         if (polygon.size() < 3) {
             return;
         }
-        BakedQuad.MaterialInfo cover = coverQuad.materialInfo();
-        BakedQuad.MaterialInfo material = Quads.material(cover.sprite(), cover.layer(), tint,
+        QuadMaterial cover = coverQuad.materialInfo();
+        QuadMaterial material = Quads.material(cover.sprite(), cover.layer(), tint,
                 frameQuad.materialInfo().shade(), frameQuad.materialInfo().lightEmission());
         // Fan the clipped polygon into quads; a triangle repeats its last corner
         for (int start = 1; start < polygon.size() - 1; start += 2) {
@@ -412,15 +410,15 @@ public final class CoverQuads {
     }
 
     /** The cover model's quads facing {@code face}, whether or not the model marks them as culled. */
-    private static List<BakedQuad> faceQuads(BlockState state, Direction face, RandomSource random) {
-        List<BlockStateModelPart> parts = Quads.parts(state, random, SEED);
-        List<BakedQuad> culled = Quads.quads(parts, face);
+    private static List<LayeredQuad> faceQuads(BlockState state, Direction face, RandomSource random) {
+        List<Quads.Part> parts = Quads.parts(state, random, SEED);
+        List<LayeredQuad> culled = Quads.quads(parts, face);
         if (!culled.isEmpty()) {
             return culled;
         }
 
-        List<BakedQuad> facing = new ArrayList<>();
-        for (BakedQuad quad : Quads.quads(parts, null)) {
+        List<LayeredQuad> facing = new ArrayList<>();
+        for (LayeredQuad quad : Quads.quads(parts, null)) {
             if (quad.direction() == face) {
                 facing.add(quad);
             }

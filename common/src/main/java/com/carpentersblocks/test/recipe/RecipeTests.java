@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
 import com.carpentersblocks.CarpentersBlocks;
@@ -44,7 +46,8 @@ public class RecipeTests {
                 .map(slot -> slot.map(ingredient -> new ItemStack(ingredient.items().findFirst().orElseThrow()))
                         .orElse(ItemStack.EMPTY))
                 .toList();
-        return recipe.assemble(CraftingInput.of(recipe.getWidth(), recipe.getHeight(), grid));
+        return recipe.assemble(CraftingInput.of(recipe.getWidth(), recipe.getHeight(), grid),
+                RegistryAccess.EMPTY);
     }
 
     @CBGameTest
@@ -52,7 +55,7 @@ public class RecipeTests {
         RecipeHolder<?> holder = helper.getLevel().getServer().getRecipeManager()
                 .byKey(ResourceKey.create(Registries.RECIPE, CarpentersBlocks.id("carpenters_tile"))).orElse(null);
         check(helper, holder != null && holder.value() instanceof ShapedRecipe, "the tile recipe is loaded, shaped");
-        check(helper, holder.value().getSerializer() == ShapedRecipe.SERIALIZER, "syncs as vanilla shaped");
+        check(helper, holder.value().getSerializer() == RecipeSerializer.SHAPED_RECIPE, "syncs as vanilla shaped");
         int count = result((ShapedRecipe) holder.value()).getCount();
         check(helper, count == CBConfig.recipeQuantityTile, "default count: " + count);
         helper.succeed();

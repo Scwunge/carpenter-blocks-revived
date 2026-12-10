@@ -1,7 +1,6 @@
 package com.carpentersblocks.client.frame;
 
 
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,7 +54,7 @@ public final class RedstoneFrames {
             Vector3f[] corners = RedstoneGeometry.leverHandle(facing, alongZ,
                     state.getValue(CarpentersLeverBlock.POWERED));
             // The stick's end (u 7-9, v 6-8) on its foot and tip, its length (v 6-16) on the sides
-            for (BakedQuad quad : FixedQuads.stick(corners, LEVER, new float[] { 7, 6, 9, 8 },
+            for (LayeredQuad quad : FixedQuads.stick(corners, LEVER, new float[] { 7, 6, 9, 8 },
                     new float[] { 7, 6, 9, 16 }, FixedQuads.NO_TINT)) {
                 mesh.fixed(quad);
             }

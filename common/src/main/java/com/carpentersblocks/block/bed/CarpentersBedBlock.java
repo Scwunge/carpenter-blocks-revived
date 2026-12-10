@@ -1,11 +1,11 @@
 package com.carpentersblocks.block.bed;
 
-import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.attribute.EnvironmentAttributes;
-import net.minecraft.world.attribute.BedRule;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.attribute.BedRule;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -206,7 +206,7 @@ public class CarpentersBedBlock extends CoverableBlock {
         }
         BedRule rule = level.environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, pos);
         if (rule.explodes()) {
-            rule.errorMessage().ifPresent(player::sendOverlayMessage);
+            rule.errorMessage().ifPresent(message -> player.displayClientMessage(message, true));
             level.removeBlock(pos, false);
             BlockPos foot = pos.relative(toOtherHalf(state));
             if (level.getBlockState(foot).is(this)) {
@@ -217,12 +217,12 @@ public class CarpentersBedBlock extends CoverableBlock {
                     Level.ExplosionInteraction.BLOCK);
         } else if (state.getValue(OCCUPIED)) {
             if (!kickVillagerOutOfBed(level, pos)) {
-                player.sendOverlayMessage(Component.translatable("block.minecraft.bed.occupied"));
+                player.displayClientMessage(Component.translatable("block.minecraft.bed.occupied"), true);
             }
         } else {
             player.startSleepInBed(pos).ifLeft(problem -> {
                 if (problem.message() != null) {
-                    player.sendOverlayMessage(problem.message());
+                    player.displayClientMessage(problem.message(), true);
                 }
             });
         }

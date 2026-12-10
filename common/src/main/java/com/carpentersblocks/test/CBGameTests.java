@@ -98,11 +98,11 @@ public final class CBGameTests {
      * @param instance registers a test instance
      */
     public static void registerInstances(
-            BiFunction<Identifier, TestEnvironmentDefinition<?>, Holder<TestEnvironmentDefinition<?>>> environment,
+            BiFunction<Identifier, TestEnvironmentDefinition, Holder<TestEnvironmentDefinition>> environment,
             BiConsumer<Identifier, GameTestInstance> instance) {
-        Map<String, Holder<TestEnvironmentDefinition<?>>> environments = new LinkedHashMap<>();
+        Map<String, Holder<TestEnvironmentDefinition>> environments = new LinkedHashMap<>();
         for (Test test : tests()) {
-            Holder<TestEnvironmentDefinition<?>> batch = environments.computeIfAbsent(test.family(), family ->
+            Holder<TestEnvironmentDefinition> batch = environments.computeIfAbsent(test.family(), family ->
                     environment.apply(CarpentersBlocks.id(family), new TestEnvironmentDefinition.AllOf(List.of())));
             CBGameTest settings = test.settings();
             instance.accept(test.id(), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, test.id()),

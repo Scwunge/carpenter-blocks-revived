@@ -1,9 +1,9 @@
 package com.carpentersblocks.block.redstone;
 
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -105,7 +105,7 @@ public abstract class SidedRedstoneBlock extends SidedBlock {
     }
 
     protected static void message(Player player, String key) {
-        player.sendSystemMessage(Component.translatable("message." + CarpentersBlocks.MOD_ID + "." + key));
+        player.displayClientMessage(Component.translatable("message." + CarpentersBlocks.MOD_ID + "." + key), false);
     }
 
     // Hammer

@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
 }
 
 apply from: rootProject.file('loader.gradle')
@@ -25,12 +25,16 @@ loom {
 
 dependencies {
     minecraft "com.mojang:minecraft:$rootProject.minecraft_version"
-    implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
-    implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
 
-    compileOnly "maven.modrinth:jade:$rootProject.jade_fabric_version"
+    // Compiled against remapped (Loom turns the Fabric mods' intermediary names into Mojang's)
+    modCompileOnly("me.shedaniel:RoughlyEnoughItems-api:$rootProject.rei_version") { transitive = false }
+    modCompileOnly("me.shedaniel.cloth:basic-math:0.6.1") { transitive = false }
+    modCompileOnly "maven.modrinth:jade:$rootProject.jade_fabric_version"
     // Optional: Mod Menu opens the config screen (see ModMenuIntegration)
-    compileOnly("com.terraformersmc:modmenu:$rootProject.modmenu_version") { transitive = false }
+    modCompileOnly("com.terraformersmc:modmenu:$rootProject.modmenu_version") { transitive = false }
 }
 
 // Dev mods declare a newer fabric-loader than the one this port is on. Loom pairs the sponge-mixin with the loader

@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -98,10 +98,10 @@ public class ConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
-        graphics.centeredText(font, Component.translatable(key("restart")), width / 2, 20, 0xFFA0A0A0);
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawCenteredString(font, title, width / 2, 8, 0xFFFFFFFF);
+        graphics.drawCenteredString(font, Component.translatable(key("restart")), width / 2, 20, 0xFFA0A0A0);
     }
 
     @Override
@@ -137,9 +137,9 @@ public class ConfigScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered,
+        public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered,
                 float partialTick) {
-            graphics.centeredText(font, text, getContentX() + getContentWidth() / 2,
+            graphics.drawCenteredString(font, text, getContentX() + getContentWidth() / 2,
                     getContentYMiddle() - font.lineHeight / 2, 0xFFFFFFFF);
         }
 
@@ -165,11 +165,11 @@ public class ConfigScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered,
+        public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered,
                 float partialTick) {
-            graphics.text(font, name, getContentX(), getContentYMiddle() - font.lineHeight / 2, 0xFFFFFFFF);
+            graphics.drawString(font, name, getContentX(), getContentYMiddle() - font.lineHeight / 2, 0xFFFFFFFF);
             widget.setPosition(getContentX() + getContentWidth() - WIDGET_WIDTH, getContentY());
-            widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            widget.render(graphics, mouseX, mouseY, partialTick);
         }
 
         @Override

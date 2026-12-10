@@ -9,10 +9,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
 import com.carpentersblocks.block.coverable.AttributeItems;
+import com.carpentersblocks.client.frame.LayeredQuad;
 import com.carpentersblocks.client.frame.Quads;
 import com.mojang.logging.LogUtils;
 
@@ -115,15 +114,15 @@ final class CoverScan {
     /** Faces the cover would draw blank (no quads facing that way) or with the missing texture. */
     private static String modelProblems(Minecraft mc, BlockState cover) {
         BlockStateModel model = Quads.model(cover);
-        if (model == mc.getModelManager().getBlockStateModelSet().missingModel()) {
+        if (model == mc.getModelManager().getMissingBlockStateModel()) {
             return "missing model";
         }
-        List<BlockStateModelPart> parts = Quads.parts(cover, RandomSource.create(42L), 42L);
-        List<BakedQuad> general = Quads.quads(parts, null);
+        List<Quads.Part> parts = Quads.parts(cover, RandomSource.create(42L), 42L);
+        List<LayeredQuad> general = Quads.quads(parts, null);
         StringBuilder problems = new StringBuilder();
         for (Direction face : Direction.values()) {
-            List<BakedQuad> quads = new ArrayList<>(Quads.quads(parts, face));
-            for (BakedQuad quad : general) {
+            List<LayeredQuad> quads = new ArrayList<>(Quads.quads(parts, face));
+            for (LayeredQuad quad : general) {
                 if (quad.direction() == face) {
                     quads.add(quad);
                 }

@@ -1,7 +1,7 @@
 package com.carpentersblocks.block.coverable;
 
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.redstone.Orientation;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,9 +11,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -24,10 +24,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.HoneycombItem;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.BlockAndLightGetter;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -36,20 +36,19 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DryVegetationBlock;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.MushroomBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
-import net.minecraft.world.level.block.SugarCaneBlock;
-import net.minecraft.world.level.block.LilyPadBlock;
-import net.minecraft.world.level.block.WeatheringCopper;
-import net.minecraft.world.level.block.LevelEvent;
-import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.SugarCaneBlock;
+import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.WaterlilyBlock;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,6 +57,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
@@ -171,7 +171,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
      * Connected textures ask this of each neighbour. Overrides NeoForge's block extension and Fabric's
      * {@code FabricBlock}, which share this signature.
      */
-    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
+    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
             @Nullable BlockState queryState, @Nullable BlockPos queryPos) {
         BlockState cover = connectsAs(level, pos, state);
         return cover != null ? cover : state;
@@ -681,7 +681,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
             for (BlockState soil : new BlockState[] { data.cover(slot),
                     overlay == null ? null : overlay.block().defaultBlockState() }) {
                 if (soil != null) {
-                    grassOrDirt |= soil.is(BlockTags.SUPPORTS_VEGETATION);
+                    grassOrDirt |= soil.is(BlockTags.DIRT);
                     sand |= soil.is(BlockTags.SAND);
                     soulSand |= soil.is(Blocks.SOUL_SAND) || soil.is(Blocks.SOUL_SOIL);
                 }
@@ -718,7 +718,7 @@ public abstract class CoverableBlock extends BaseEntityBlock implements SimpleWa
         if (block instanceof SugarCaneBlock) {
             return PlantType.BEACH;
         }
-        if (block instanceof VegetationBlock && !(block instanceof CropBlock) && !(block instanceof LilyPadBlock)
+        if (block instanceof VegetationBlock && !(block instanceof CropBlock) && !(block instanceof WaterlilyBlock)
                 && !(block instanceof MushroomBlock)) {
             return PlantType.PLAINS;
         }

@@ -147,7 +147,7 @@ public class CarpentersSafeBlock extends CoverableBlock {
     }
 
     private static void message(Player player, String key) {
-        player.sendSystemMessage(Component.translatable("message." + CarpentersBlocks.MOD_ID + "." + key));
+        player.displayClientMessage(Component.translatable("message." + CarpentersBlocks.MOD_ID + "." + key), false);
     }
 
     // Hammer: only the owner may turn, lock or change automation
