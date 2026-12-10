@@ -1,10 +1,11 @@
 package com.carpentersblocks.block.flowerpot;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -85,7 +86,7 @@ public class FlowerPotBlockEntity extends CoverableBlockEntity {
     /** Saves, sends the contents to clients and brings the pot's shape in line with the plant. */
     private void onContentsChanged() {
         setChanged();
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return;
         }
         BlockState state = getBlockState();
@@ -120,25 +121,19 @@ public class FlowerPotBlockEntity extends CoverableBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!soil.isEmpty()) {
-            tag.put(TAG_SOIL, soil.save(registries));
-        }
-        if (!plant.isEmpty()) {
-            tag.put(TAG_PLANT, plant.save(registries));
-        }
-        if (!fertilizer.isEmpty()) {
-            tag.put(TAG_FERTILIZER, fertilizer.save(registries));
-        }
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        storeStack(output, TAG_SOIL, soil);
+        storeStack(output, TAG_PLANT, plant);
+        storeStack(output, TAG_FERTILIZER, fertilizer);
     }
 
     /** Reads the pot's contents before the covers, whose loading asks the client to redraw the pot. */
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        soil = ItemStack.parseOptional(registries, tag.getCompound(TAG_SOIL));
-        plant = ItemStack.parseOptional(registries, tag.getCompound(TAG_PLANT));
-        fertilizer = ItemStack.parseOptional(registries, tag.getCompound(TAG_FERTILIZER));
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        soil = readStack(input, TAG_SOIL);
+        plant = readStack(input, TAG_PLANT);
+        fertilizer = readStack(input, TAG_FERTILIZER);
+        super.loadAdditional(input);
     }
 }

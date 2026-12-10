@@ -4,16 +4,24 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
-import net.minecraft.world.level.block.Rotation;
+import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 
 import com.carpentersblocks.CarpentersBlocks;
 import com.carpentersblocks.test.barrier.BarrierTests;
@@ -36,12 +44,14 @@ import com.carpentersblocks.test.torch.TorchTests;
 import com.carpentersblocks.test.wind.WindChargeTests;
 
 /**
- * Entry point for every Carpenter's Blocks GameTest. Each loader registers only this class (Fabric through the
- * {@code fabric-gametest} entrypoint, NeoForge through {@code RegisterGameTestsEvent}); its generator turns the
- * {@link CBGameTest} methods of the classes below into test functions with fully qualified structure names.
+ * Entry point for every Carpenter's Blocks GameTest. The {@link CBGameTest} methods of the classes below become test
+ * functions ({@link #registerFunctions}) and test instances ({@link #registerInstances}) with fully qualified
+ * structure names; each loader calls both, only when GameTests are enabled (Fabric from its initializer and dynamic
+ * registry setup, NeoForge from {@code RegisterEvent} and {@code RegisterGameTestsEvent}).
  *
  * <p>Each block family adds its test class (package {@code com.carpentersblocks.test.<family>}) to
- * {@link #TEST_CLASSES}. Tests are named {@code <family>.<method>} and batched per family.
+ * {@link #TEST_CLASSES}. Tests are named {@code carpentersblocks:<family>/<method>} and batched per family: each
+ * family has its own empty test environment, {@code carpentersblocks:<family>}.
  */
 public final class CBGameTests {
 
@@ -67,22 +77,55 @@ public final class CBGameTests {
             PersistenceTests.class,
             CoverCompatTests.class);
 
-    /** Fabric instantiates gametest entrypoints. */
-    public CBGameTests() {}
+    /** One {@link CBGameTest} method. */
+    record Test(Identifier id, String family, CBGameTest settings, Consumer<GameTestHelper> function) {}
 
-    @GameTestGenerator
-    public static Collection<TestFunction> generate() {
-        List<TestFunction> functions = new ArrayList<>();
-        for (Class<?> testClass : TEST_CLASSES) {
-            functions.addAll(functionsFor(testClass));
+    private static List<Test> tests;
+
+    private CBGameTests() {}
+
+    /** Registers every test method in {@code Registries.TEST_FUNCTION}. */
+    public static void registerFunctions(BiConsumer<Identifier, Consumer<GameTestHelper>> register) {
+        for (Test test : tests()) {
+            register.accept(test.id(), test.function());
         }
-        return functions;
     }
 
-    static List<TestFunction> functionsFor(Class<?> testClass) {
+    /**
+     * Registers each family's environment, then every test instance.
+     *
+     * @param environment registers an environment and returns its holder
+     * @param instance registers a test instance
+     */
+    public static void registerInstances(
+            BiFunction<Identifier, TestEnvironmentDefinition<?>, Holder<TestEnvironmentDefinition<?>>> environment,
+            BiConsumer<Identifier, GameTestInstance> instance) {
+        Map<String, Holder<TestEnvironmentDefinition<?>>> environments = new LinkedHashMap<>();
+        for (Test test : tests()) {
+            Holder<TestEnvironmentDefinition<?>> batch = environments.computeIfAbsent(test.family(), family ->
+                    environment.apply(CarpentersBlocks.id(family), new TestEnvironmentDefinition.AllOf(List.of())));
+            CBGameTest settings = test.settings();
+            instance.accept(test.id(), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, test.id()),
+                    new TestData<>(batch, structureId(settings.structure()), settings.timeoutTicks(),
+                            (int) settings.setupTicks(), settings.required())));
+        }
+    }
+
+    static synchronized List<Test> tests() {
+        if (tests == null) {
+            List<Test> all = new ArrayList<>();
+            for (Class<?> testClass : TEST_CLASSES) {
+                all.addAll(testsFor(testClass));
+            }
+            tests = List.copyOf(all);
+        }
+        return tests;
+    }
+
+    static List<Test> testsFor(Class<?> testClass) {
         String family = familyOf(testClass);
         Object instance = instantiate(testClass);
-        List<TestFunction> functions = new ArrayList<>();
+        List<Test> found = new ArrayList<>();
         Method[] methods = testClass.getMethods();
         // Reflection order is unspecified; keep test order stable between runs
         java.util.Arrays.sort(methods, Comparator.comparing(Method::getName));
@@ -94,18 +137,10 @@ public final class CBGameTests {
             if (method.getParameterCount() != 1 || method.getParameterTypes()[0] != GameTestHelper.class) {
                 throw new IllegalStateException("@CBGameTest method must take a GameTestHelper: " + method);
             }
-            String name = family + "." + method.getName().toLowerCase(Locale.ROOT);
-            functions.add(new TestFunction(
-                    CarpentersBlocks.MOD_ID + "." + family,
-                    name,
-                    structureId(test.structure()),
-                    Rotation.NONE,
-                    test.timeoutTicks(),
-                    test.setupTicks(),
-                    test.required(),
-                    invoker(Modifier.isStatic(method.getModifiers()) ? null : instance, method)));
+            Identifier id = CarpentersBlocks.id(family + "/" + method.getName().toLowerCase(Locale.ROOT));
+            found.add(new Test(id, family, test, invoker(Modifier.isStatic(method.getModifiers()) ? null : instance, method)));
         }
-        return functions;
+        return found;
     }
 
     /** {@code com.carpentersblocks.test.slope.SlopeTests} -> {@code slope}. */
@@ -118,8 +153,8 @@ public final class CBGameTests {
         return pkg.substring(prefix.length()).replace('.', '_');
     }
 
-    static String structureId(String structure) {
-        return structure.contains(":") ? structure : CarpentersBlocks.MOD_ID + ":" + structure;
+    static Identifier structureId(String structure) {
+        return structure.contains(":") ? Identifier.parse(structure) : CarpentersBlocks.id(structure);
     }
 
     private static Object instantiate(Class<?> testClass) {

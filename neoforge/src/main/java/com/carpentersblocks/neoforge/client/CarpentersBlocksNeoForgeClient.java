@@ -2,26 +2,22 @@ package com.carpentersblocks.neoforge.client;
 
 import java.util.Map;
 
-import net.minecraft.client.renderer.block.BlockModelShaper;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
 
-import com.carpentersblocks.CarpentersBlocks;
 import com.carpentersblocks.client.CoverTint;
 import com.carpentersblocks.client.SlopeSelectClient;
 import com.carpentersblocks.client.entity.CarpentersTileRenderer;
@@ -39,8 +35,10 @@ public final class CarpentersBlocksNeoForgeClient {
         modBus.addListener((FMLClientSetupEvent event) -> ClientFrames.registerAll());
         modBus.addListener(CarpentersBlocksNeoForgeClient::wrapModels);
         modBus.addListener(CarpentersBlocksNeoForgeClient::registerColors);
+        modBus.addListener((RegisterItemModelsEvent event) ->
+                event.register(SlopeItemModel.TYPE, SlopeItemModel.MAP_CODEC));
         modBus.addListener(CarpentersBlocksNeoForgeClient::registerRenderers);
-        SlopeSelectClient.sender = PacketDistributor::sendToServer;
+        SlopeSelectClient.sender = ClientPacketDistributor::sendToServer;
         // NeoForge's own screen edits the startup config; it names options from carpentersblocks.configuration.*
         ModLoadingContext.get().getActiveContainer().registerExtensionPoint(IConfigScreenFactory.class,
                 ConfigurationScreen::new);
@@ -61,31 +59,20 @@ public final class CarpentersBlocksNeoForgeClient {
         }
     }
 
-    /** Wraps every block-state model of the coverable blocks; item models only where built in code. */
+    /** Wraps every block-state model of the coverable blocks. */
     private static void wrapModels(ModelEvent.ModifyBakingResult event) {
-        Map<ModelResourceLocation, BakedModel> models = event.getModels();
+        Map<BlockState, BlockStateModel> models = event.getBakingResult().blockStateModels();
         for (Block block : ModContent.coverableBlocks()) {
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-                ModelResourceLocation id = BlockModelShaper.stateToModelLocation(state);
-                BakedModel model = models.get(id);
+                BlockStateModel model = models.get(state);
                 if (model != null && !(model instanceof NeoForgeCoverModel)) {
-                    models.put(id, new NeoForgeCoverModel(model));
-                }
-            }
-        }
-        for (ResourceLocation itemId : BuiltInRegistries.ITEM.keySet()) {
-            if (CarpentersBlocks.MOD_ID.equals(itemId.getNamespace())) {
-                ModelResourceLocation id = ModelResourceLocation.inventory(itemId);
-                BakedModel model = models.get(id);
-                if (model != null) {
-                    BakedModel item = ClientFrames.itemModel(itemId, model);
-                    models.put(id, item instanceof SlopeItemModel slopes ? new NeoForgeSlopeItemModel(slopes) : item);
+                    models.put(state, new NeoForgeCoverModel(model));
                 }
             }
         }
     }
 
-    private static void registerColors(RegisterColorHandlersEvent.Block event) {
-        event.register(CoverTint.INSTANCE, ModContent.coverableBlocks().toArray(Block[]::new));
+    private static void registerColors(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(CoverTint.SOURCES, ModContent.coverableBlocks().toArray(Block[]::new));
     }
 }

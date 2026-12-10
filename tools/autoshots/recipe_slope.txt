@@ -1,0 +1,37 @@
+# Stage 6: a recipe viewer's recipe screen for a slope. Run with -Pdevmods=jei or -Pdevmods=rei (or their jars in run/mods).
+# Search for the item, click the first result and the viewer opens the recipe screen. GUI is 427x240.
+# One search per run: the viewers' search boxes don't take the synthetic backspace.
+cmd tp @s 1000.5 160 1000.5 0 10
+wait 100
+cmd function cbtest:setup
+wait 40
+cmd gamemode survival @s
+wait 60
+screen inventory plain
+wait 30
+ifmod jei click 366 229
+ifmod roughlyenoughitems click 213 229
+type Wedge Slope
+wait 60
+shot r_slope_search
+ifmod jei click 326 65
+ifmod roughlyenoughitems click 320 39
+wait 30
+shot r_slope_recipe
+ifmod jei mouse 326 65
+ifmod jei key r
+wait 30
+shot r_slope_recipe_key
+ifmod jei key escape
+wait 10
+ifmod jei click 336 65
+wait 30
+shot r_slope_recipe_second
+ifmod jei key escape
+ifmod roughlyenoughitems key escape
+wait 10
+shot r_slope_after_escape
+screen close
+wait 10
+cmd gamemode creative @s
+wait 10

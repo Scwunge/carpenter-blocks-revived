@@ -5,7 +5,7 @@ import java.util.function.BiFunction;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -23,6 +23,7 @@ import com.carpentersblocks.block.coverable.CoverableBlock;
 import com.carpentersblocks.network.EnrichPlantPayload;
 import com.carpentersblocks.network.SlopeSelectPayload;
 import com.carpentersblocks.platform.Platform;
+import com.carpentersblocks.fabric.test.FabricGameTests;
 import com.carpentersblocks.registry.ModContent;
 
 public class CarpentersBlocksFabric implements ModInitializer {
@@ -32,10 +33,10 @@ public class CarpentersBlocksFabric implements ModInitializer {
         Platform.set(new FabricPlatform());
         com.carpentersblocks.fabric.config.FabricConfig.load();
         FabricBeds.register();
-        PayloadTypeRegistry.playC2S().register(SlopeSelectPayload.TYPE, SlopeSelectPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SlopeSelectPayload.TYPE, SlopeSelectPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SlopeSelectPayload.TYPE,
                 (payload, context) -> SlopeSelectPayload.handle(payload, context.player()));
-        PayloadTypeRegistry.playC2S().register(EnrichPlantPayload.TYPE, EnrichPlantPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(EnrichPlantPayload.TYPE, EnrichPlantPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(EnrichPlantPayload.TYPE,
                 (payload, context) -> EnrichPlantPayload.handle(payload, context.player()));
         ModContent.registerDataComponents(
@@ -55,7 +56,8 @@ public class CarpentersBlocksFabric implements ModInitializer {
                     }
                 });
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ModContent.TAB_ID,
-                ModContent.buildTab(FabricItemGroup.builder()));
+                ModContent.buildTab(FabricCreativeModeTab.builder()));
+        FabricGameTests.register();
 
         // Lets fire treat the frames as flammable; how well each one burns follows its covers (FireBlockMixin)
         for (Block block : ModContent.coverableBlocks()) {

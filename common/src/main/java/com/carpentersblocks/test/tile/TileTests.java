@@ -69,7 +69,7 @@ public class TileTests {
     }
 
     private static boolean attack(GameTestHelper helper, Player player, CarpentersTileEntity tile) {
-        return tile.hurt(helper.getLevel().damageSources().playerAttack(player), 1);
+        return tile.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 1);
     }
 
     @CBGameTest
@@ -104,13 +104,13 @@ public class TileTests {
         place(helper, player, WALL, 0.5, 0.5);
         CarpentersTileEntity tile = tile(helper, CELL);
         hold(player, ModContent.CARPENTERS_HAMMER, false);
-        tile.interact(player, InteractionHand.MAIN_HAND);
+        tile.interact(player, InteractionHand.MAIN_HAND, tile.position());
         check(helper, tile.getDesign().equals("stock_striped"), "right-click: previous design, from the last");
         check(helper, !attack(helper, player, tile) && tile.getDesign().equals("stock_chain"),
                 "left-click: next design, wrapping, and the tile stays");
         hold(player, ModContent.CARPENTERS_HAMMER, true);
-        tile.interact(player, InteractionHand.MAIN_HAND);
-        tile.interact(player, InteractionHand.MAIN_HAND);
+        tile.interact(player, InteractionHand.MAIN_HAND, tile.position());
+        tile.interact(player, InteractionHand.MAIN_HAND, tile.position());
         check(helper, tile.getRotation() == 2 && tile.getDesign().equals("stock_chain"), "sneak: two quarter turns");
         helper.succeed();
     }
@@ -121,13 +121,13 @@ public class TileTests {
         place(helper, player, WALL, 0.5, 0.5);
         CarpentersTileEntity tile = tile(helper, CELL);
         hold(player, Items.BLUE_DYE, false);
-        tile.interact(player, InteractionHand.MAIN_HAND);
+        tile.interact(player, InteractionHand.MAIN_HAND, tile.position());
         check(helper, tile.getDye() == DyeColor.WHITE, "not without sneaking");
         hold(player, Items.BLUE_DYE, true);
-        tile.interact(player, InteractionHand.MAIN_HAND);
+        tile.interact(player, InteractionHand.MAIN_HAND, tile.position());
         check(helper, tile.getDye() == DyeColor.BLUE, "blue");
         hold(player, Items.WHITE_DYE, true);
-        tile.interact(player, InteractionHand.MAIN_HAND);
+        tile.interact(player, InteractionHand.MAIN_HAND, tile.position());
         check(helper, tile.getDye() == DyeColor.WHITE, "and back to white");
         helper.succeed();
     }

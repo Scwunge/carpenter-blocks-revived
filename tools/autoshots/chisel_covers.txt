@@ -1,0 +1,32 @@
+# Chisel Modern blocks with CTM textures as covers: frame (front row) beside the plain block (back row).
+# Needs Chisel Modern, CTM and BaguetteLib in neoforge/run/mods.
+cmd function cbtest:setup
+wait 40
+cmd kill @e[type=marker,tag=cbo]
+cmd execute at @s run summon marker ~ ~ ~ {Tags:["cbo"]}
+cmd gamemode spectator @s
+cmd execute at @e[tag=cbo,limit=1] run fill ~20 ~-1 ~-4 ~36 ~-1 ~8 minecraft:smooth_stone
+cmd execute at @e[tag=cbo,limit=1] run fill ~20 ~ ~-4 ~36 ~6 ~8 minecraft:air
+# Horizontal CTM (bookshelf), random (cuts, chaotic bricks), pattern (array), plain CTM (dent), AR (zag)
+cmd execute at @e[tag=cbo,limit=1] run setblock ~22 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"chisel:bookshelf_acacia/abandoned"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~24 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"chisel:andesite/cuts"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~26 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"chisel:andesite/chaotic_bricks"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~28 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"chisel:andesite/array"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~30 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"chisel:ancient_stone/dent"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~32 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"chisel:basalt/zag"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~22 ~ ~0 chisel:bookshelf_acacia/abandoned
+cmd execute at @e[tag=cbo,limit=1] run setblock ~24 ~ ~0 chisel:andesite/cuts
+cmd execute at @e[tag=cbo,limit=1] run setblock ~26 ~ ~0 chisel:andesite/chaotic_bricks
+cmd execute at @e[tag=cbo,limit=1] run setblock ~28 ~ ~0 chisel:andesite/array
+cmd execute at @e[tag=cbo,limit=1] run setblock ~30 ~ ~0 chisel:ancient_stone/dent
+cmd execute at @e[tag=cbo,limit=1] run setblock ~32 ~ ~0 chisel:basalt/zag
+wait 100
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~27 ~2.6 ~6.8 162 20
+wait 60
+shot ch_front
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~23.5 ~1.6 ~4.2 155 12
+wait 60
+shot ch_bookshelf
+cmd gamemode creative @s
+cmd kill @e[type=marker,tag=cbo]
+wait 20

@@ -1,10 +1,14 @@
 package com.carpentersblocks.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.UUIDUtil;
 import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -80,6 +84,7 @@ public class CarpentersTileEntity extends HangingEntity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
         builder.define(DATA_DESIGN, "");
         builder.define(DATA_DYE, DyeColor.WHITE.getId());
         builder.define(DATA_ROTATION, 0);
@@ -123,6 +128,7 @@ public class CarpentersTileEntity extends HangingEntity {
      * tile beyond that edge) or in its middle (the tiles along each edge). {@code edge} is {@code null} for the middle.
      */
     public void matchNeighbors(@Nullable Direction edge) {
+        Direction direction = getDirection();
         Direction.Axis facing = direction.getAxis();
         // Shrunk within the face so tiles that only touch this one's edges are left out
         double in = -0.1;
@@ -137,7 +143,7 @@ public class CarpentersTileEntity extends HangingEntity {
                     facing == Direction.Axis.Z ? 0 : out);
         }
         for (CarpentersTileEntity tile : level().getEntitiesOfClass(CarpentersTileEntity.class, box,
-                tile -> tile != this && tile.direction == direction)) {
+                tile -> tile != this && tile.getDirection() == direction)) {
             // From the middle, only tiles straight along an edge count, not diagonal ones
             if (edge == null && !alongAnEdge(tile.getPos())) {
                 continue;
@@ -157,7 +163,7 @@ public class CarpentersTileEntity extends HangingEntity {
     /** Whether {@code other} shares one of this tile's coordinates within the face, so it isn't diagonal. */
     private boolean alongAnEdge(BlockPos other) {
         for (Direction.Axis axis : Direction.Axis.values()) {
-            if (axis != direction.getAxis() && axis.choose(pos.getX(), pos.getY(), pos.getZ())
+            if (axis != getDirection().getAxis() && axis.choose(pos.getX(), pos.getY(), pos.getZ())
                     == axis.choose(other.getX(), other.getY(), other.getZ())) {
                 return true;
             }
@@ -169,7 +175,7 @@ public class CarpentersTileEntity extends HangingEntity {
 
     @Override
     protected void setDirection(Direction direction) {
-        this.direction = direction;
+        setDirectionRaw(direction);
         if (direction.getAxis().isHorizontal()) {
             setXRot(0);
             setYRot(direction.get2DDataValue() * 90);
@@ -192,15 +198,17 @@ public class CarpentersTileEntity extends HangingEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && !isRemoved() && tickCount % SURVIVAL_CHECK_TICKS == 0 && !survives()) {
+        if (level() instanceof ServerLevel server && !isRemoved() && tickCount % SURVIVAL_CHECK_TICKS == 0
+                && !survives()) {
             discard();
-            dropItem(null);
+            dropItem(server, null);
         }
     }
 
     /** A tile stays while the face behind it is solid, as the original; other tiles and entities don't matter. */
     @Override
     public boolean survives() {
+        Direction direction = getDirection();
         BlockPos support = pos.relative(direction.getOpposite());
         return level().getBlockState(support).isFaceSturdy(level(), support, direction);
     }
@@ -213,14 +221,14 @@ public class CarpentersTileEntity extends HangingEntity {
 
     /** Hammer right-click: previous design, or a quarter turn when sneaking. Sneak + dye: color. */
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         ItemStack stack = player.getItemInHand(hand);
         boolean hammer = stack.getItem() instanceof ICarpentersHammer;
         DyeColor dye = hammer ? null : AttributeItems.anyDyeFor(stack);
         if (!hammer && (dye == null || !player.isSecondaryUseActive())) {
             return InteractionResult.PASS;
         }
-        if (!level().isClientSide && mayAlter(player)) {
+        if (!level().isClientSide() && mayAlter(player)) {
             if (hammer) {
                 if (player.isSecondaryUseActive()) {
                     setRotation(getRotation() + 1);
@@ -233,7 +241,7 @@ public class CarpentersTileEntity extends HangingEntity {
                 playSound(Blocks.SAND.defaultBlockState());
             }
         }
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -241,8 +249,8 @@ public class CarpentersTileEntity extends HangingEntity {
      * remove it. Nothing else harms a tile.
      */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (level().isClientSide || isRemoved() || !(source.getEntity() instanceof Player player)
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (isRemoved() || !(source.getEntity() instanceof Player player)
                 || !mayAlter(player)) {
             return false;
         }
@@ -253,9 +261,9 @@ public class CarpentersTileEntity extends HangingEntity {
             return false;
         }
         if (hammer || player.isCreative()) {
-            kill();
+            kill(level);
             markHurt();
-            dropItem(player);
+            dropItem(level, player);
             return true;
         }
         return false;
@@ -263,12 +271,12 @@ public class CarpentersTileEntity extends HangingEntity {
 
     /** Drops the tile, unless a creative player without the hammer took it down. */
     @Override
-    public void dropItem(@Nullable Entity breaker) {
+    public void dropItem(ServerLevel level, @Nullable Entity breaker) {
         if (breaker instanceof Player player && player.isCreative()
                 && !(player.getMainHandItem().getItem() instanceof ICarpentersHammer)) {
             return;
         }
-        spawnAtLocation(new ItemStack(TileContent.CARPENTERS_TILE_ITEM));
+        spawnAtLocation(level, new ItemStack(TileContent.CARPENTERS_TILE_ITEM));
     }
 
     @Override
@@ -291,37 +299,35 @@ public class CarpentersTileEntity extends HangingEntity {
     // Saving and syncing
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putByte(TAG_FACING, (byte) direction.get3DDataValue());
-        tag.putString(TAG_DESIGN, getDesign());
-        tag.putString(TAG_DYE, getDye().getName());
-        tag.putInt(TAG_ROTATION, getRotation());
-        if (owner != null) {
-            tag.putUUID(TAG_OWNER, owner);
-        }
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putByte(TAG_FACING, (byte) getDirection().get3DDataValue());
+        output.putString(TAG_DESIGN, getDesign());
+        output.putString(TAG_DYE, getDye().getName());
+        output.putInt(TAG_ROTATION, getRotation());
+        output.storeNullable(TAG_OWNER, UUIDUtil.CODEC, owner);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        if (!tag.contains("TileX")) {
-            // Summoned without a block position: the tile goes in the cell it was summoned in
-            tag = tag.copy();
-            tag.putInt("TileX", blockPosition().getX());
-            tag.putInt("TileY", blockPosition().getY());
-            tag.putInt("TileZ", blockPosition().getZ());
+    protected void readAdditionalSaveData(ValueInput input) {
+        if (input.read("block_pos", BlockPos.CODEC).isPresent()) {
+            super.readAdditionalSaveData(input);
+        } else {
+            // Saved by the 1.21.1 port, which used vanilla's old TileX/Y/Z, or summoned without a block position,
+            // when the tile goes in the cell it was summoned in
+            pos = new BlockPos(input.getIntOr("TileX", blockPosition().getX()),
+                    input.getIntOr("TileY", blockPosition().getY()), input.getIntOr("TileZ", blockPosition().getZ()));
         }
-        super.readAdditionalSaveData(tag);
-        setDirection(Direction.from3DDataValue(tag.getByte(TAG_FACING)));
-        setDesign(tag.getString(TAG_DESIGN));
-        setDye(DyeColor.byName(tag.getString(TAG_DYE), DyeColor.WHITE));
-        setRotation(tag.getInt(TAG_ROTATION));
-        owner = tag.hasUUID(TAG_OWNER) ? tag.getUUID(TAG_OWNER) : null;
+        setDirection(Direction.from3DDataValue(input.getByteOr(TAG_FACING, (byte) 0)));
+        setDesign(input.getStringOr(TAG_DESIGN, ""));
+        setDye(DyeColor.byName(input.getStringOr(TAG_DYE, ""), DyeColor.WHITE));
+        setRotation(input.getIntOr(TAG_ROTATION, 0));
+        owner = input.read(TAG_OWNER, UUIDUtil.CODEC).orElse(null);
     }
 
     @Override
     public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity entity) {
-        return new ClientboundAddEntityPacket(this, direction.get3DDataValue(), getPos());
+        return new ClientboundAddEntityPacket(this, getDirection().get3DDataValue(), getPos());
     }
 
     @Override

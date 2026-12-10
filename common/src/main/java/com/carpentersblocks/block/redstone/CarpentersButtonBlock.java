@@ -78,7 +78,7 @@ public class CarpentersButtonBlock extends SidedRedstoneBlock {
     protected void postOnBlockActivated(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, InteractionHand hand, BlockHitResult hit, ActionResult result) {
         if (!state.getValue(POWERED)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 setPowerState(level, pos, state.setValue(POWERED, true));
                 click(level, pos, player, SoundEvents.STONE_BUTTON_CLICK_ON, true);
                 level.scheduleTick(pos, this, PRESS_TICKS);
@@ -89,9 +89,9 @@ public class CarpentersButtonBlock extends SidedRedstoneBlock {
 
     /** A wind charge presses the button, as vanilla's. */
     @Override
-    protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
+    protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
-        if (!level.isClientSide && explosion.canTriggerBlocks() && !state.getValue(POWERED)) {
+        if (!level.isClientSide() && explosion.canTriggerBlocks() && !state.getValue(POWERED)) {
             setPowerState(level, pos, state.setValue(POWERED, true));
             click(level, pos, null, SoundEvents.STONE_BUTTON_CLICK_ON, true);
             level.scheduleTick(pos, this, PRESS_TICKS);

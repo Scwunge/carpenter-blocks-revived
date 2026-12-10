@@ -1,0 +1,36 @@
+# Covered glass walls beside real glass, a mixed row and a covered furnace beside a real one (forum report: inner faces)
+cmd time set noon
+cmd tp @s ~ 160 ~ 0 10
+wait 40
+cmd kill @e[type=marker,tag=cbo]
+cmd execute at @s run summon marker ~ ~ ~ {Tags:["cbo"]}
+cmd gamemode spectator @s
+cmd execute at @e[tag=cbo,limit=1] run fill ~20 ~-1 ~-4 ~46 ~-1 ~8 minecraft:smooth_stone
+cmd execute at @e[tag=cbo,limit=1] run fill ~20 ~ ~-4 ~46 ~6 ~8 minecraft:air
+# 4x3 wall of covered glass (left) beside a 4x3 wall of real glass (right)
+cmd execute at @e[tag=cbo,limit=1] run fill ~21 ~ ~2 ~24 ~2 ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"minecraft:glass"}}]}
+cmd execute at @e[tag=cbo,limit=1] run fill ~27 ~ ~2 ~30 ~2 ~2 minecraft:glass
+# Mixed row: covered, real, covered, real
+cmd execute at @e[tag=cbo,limit=1] run setblock ~33 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"minecraft:glass"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~34 ~ ~2 minecraft:glass
+cmd execute at @e[tag=cbo,limit=1] run setblock ~35 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"minecraft:glass"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~36 ~ ~2 minecraft:glass
+# A block covered in a furnace beside a real furnace
+cmd execute at @e[tag=cbo,limit=1] run setblock ~39 ~ ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"minecraft:furnace",Properties:{facing:"south"}}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~40 ~ ~2 minecraft:furnace[facing=south]
+wait 100
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~25.5 ~2.2 ~9.5 180 8
+wait 60
+shot gw_walls
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~34.5 ~1.4 ~6 180 12
+wait 60
+shot gw_mixed_row
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~40 ~1.4 ~5 180 12
+wait 60
+shot gw_furnace
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~25.5 ~4.5 ~6 180 40
+wait 60
+shot gw_walls_above
+cmd gamemode creative @s
+cmd kill @e[type=marker,tag=cbo]
+wait 20

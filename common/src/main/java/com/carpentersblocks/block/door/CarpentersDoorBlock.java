@@ -1,5 +1,9 @@
 package com.carpentersblocks.block.door;
 
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -8,6 +12,7 @@ import java.util.function.BiConsumer;
 
 import com.mojang.serialization.MapCodec;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -29,10 +34,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -59,7 +63,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
 
     public static final MapCodec<CarpentersDoorBlock> CODEC = simpleCodec(CarpentersDoorBlock::new);
 
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     public static final EnumProperty<DoorHingeSide> HINGE = BlockStateProperties.DOOR_HINGE;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
@@ -131,7 +135,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
         BlockPos pos = context.getClickedPos();
         BlockPos below = pos.below();
         if (!context.replacingClickedOnBlock() && context.getClickedFace() != Direction.UP
-                || pos.getY() >= level.getMaxBuildHeight() - 1
+                || pos.getY() >= level.getMaxY()
                 || !level.getBlockState(pos.above()).canBeReplaced(context)
                 || !level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
             return null;
@@ -167,7 +171,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         BlockPos upper = pos.above();
@@ -182,9 +186,9 @@ public class CarpentersDoorBlock extends CoverableBlock {
 
     /** A half without its other half goes, without dropping anything, as the original's orphan check. */
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        state = super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+            Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+        state = super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
         if (direction == toOtherHalf(state)
                 && !(isDoor(neighborState) && neighborState.getValue(HALF) != state.getValue(HALF))) {
             // Destroying keeps the water of a waterlogged half
@@ -196,7 +200,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
     /** In creative, breaking the upper half takes the lower one without dropping it, as vanilla's doors. */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && !isLower(state)) {
+        if (!level.isClientSide() && player.isCreative() && !isLower(state)) {
             BlockPos lower = pos.below();
             BlockState lowerState = level.getBlockState(lower);
             if (isDoor(lowerState) && isLower(lowerState)) {
@@ -260,7 +264,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
         if (state.getValue(RIGID)) {
             return;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             setOpen(level, pos, state, player, !state.getValue(OPEN));
         }
         result.setAltered().setNoSound();
@@ -272,9 +276,9 @@ public class CarpentersDoorBlock extends CoverableBlock {
      */
     /** A wind charge swings the door, as vanilla's wooden doors; a rigid door stays put, as an iron one. */
     @Override
-    protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
+    protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
-        if (!level.isClientSide && !state.getValue(RIGID) && !state.getValue(POWERED)
+        if (!level.isClientSide() && !state.getValue(RIGID) && !state.getValue(POWERED)
                 && Openables.windToggles(explosion, hingePieces(level, pos, state))) {
             setOpen(level, pos, state, null, !state.getValue(OPEN));
         }
@@ -283,9 +287,9 @@ public class CarpentersDoorBlock extends CoverableBlock {
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-            BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
-        if (level.isClientSide) {
+            @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
+        if (level.isClientSide()) {
             return;
         }
         state = level.getBlockState(pos);
@@ -325,7 +329,7 @@ public class CarpentersDoorBlock extends CoverableBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return true;
         }
         if (player.isSecondaryUseActive()) {
@@ -346,12 +350,12 @@ public class CarpentersDoorBlock extends CoverableBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return Shapes.empty();
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return !state.getValue(WATERLOGGED);
     }
 

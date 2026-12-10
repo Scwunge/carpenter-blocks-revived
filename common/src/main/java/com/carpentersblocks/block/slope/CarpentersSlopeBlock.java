@@ -134,7 +134,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         if (!state.getValue(SOLID)) {
             return Shapes.empty();
         }
@@ -148,7 +148,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return !state.getValue(SOLID);
     }
 
@@ -275,7 +275,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide || placer != null && placer.isShiftKeyDown()) {
+        if (level.isClientSide() || placer != null && placer.isShiftKeyDown()) {
             return;
         }
         SlopeKind kind = SlopeItem.kind(stack);
@@ -319,7 +319,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     }
 
     private static boolean setSlope(Level level, BlockPos pos, BlockState state, Slope slope) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(SLOPE, slope), Block.UPDATE_ALL);
         }
         return true;
@@ -344,7 +344,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
         boolean solid = true;
         for (Direction face : Direction.values()) {
             BlockState cover = data.coverFor(face);
-            if (cover == null || !cover.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) {
+            if (cover == null || !cover.isSolidRender()) {
                 solid = false;
                 break;
             }
@@ -355,7 +355,7 @@ public class CarpentersSlopeBlock extends CoverableBlock {
     // Item
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
         return SlopeItem.stack(this, SlopeKind.of(state.getValue(SLOPE)));
     }
 

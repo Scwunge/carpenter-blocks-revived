@@ -3,8 +3,8 @@ package com.carpentersblocks.client.frame;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -27,8 +27,8 @@ import com.carpentersblocks.config.CBConfig;
  */
 public final class DoorFrames {
 
-    private static final ResourceLocation SOLID = CarpentersBlocks.id("block/general/solid");
-    private static final ResourceLocation IRON = ResourceLocation.withDefaultNamespace("block/iron_block");
+    private static final Identifier SOLID = CarpentersBlocks.id("block/general/solid");
+    private static final Identifier IRON = Identifier.withDefaultNamespace("block/iron_block");
     /** How far down an open garage door's top piece looks for its bottom piece while chunks build. */
     private static final int GARAGE_DOOR_REACH = 16;
 
@@ -91,7 +91,7 @@ public final class DoorFrames {
         for (DoorParts.Pane pane : parts.panes()) {
             TextureAtlasSprite sprite = FixedQuads.sprite(pane.texture());
             for (Direction face : new Direction[] { pane.normal(), pane.normal().getOpposite() }) {
-                var quad = FixedQuads.face(pane.plane(), face, sprite, FixedQuads.WHITE);
+                var quad = FixedQuads.face(pane.plane(), face, sprite, FixedQuads.NO_TINT);
                 if (CBConfig.enableAlphaPanes) {
                     mesh.fixedTranslucent(quad);
                 } else {
@@ -116,7 +116,7 @@ public final class DoorFrames {
             for (int i = 0; i < 4; ++i) {
                 uv[i] = FrameMesh.project(new Vector3f(corners[i]).sub(ox, oy, oz), face);
             }
-            mesh.fixed(FixedQuads.bake(corners, uv, sprite, FixedQuads.WHITE));
+            mesh.fixed(FixedQuads.bake(corners, uv, sprite, FixedQuads.NO_TINT));
         }
     }
 }

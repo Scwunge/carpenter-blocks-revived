@@ -7,18 +7,10 @@
     "ZZZ"
   ],
   "key": {
-    "W": {
-      "tag": "c:glass_blocks/colorless"
-    },
-    "X": {
-      "tag": "c:dusts/redstone"
-    },
-    "Y": {
-      "tag": "c:gems/lapis"
-    },
-    "Z": {
-      "item": "carpentersblocks:carpenters_block"
-    }
+    "W": "#c:glass_blocks/colorless",
+    "X": "#c:dusts/redstone",
+    "Y": "#c:gems/lapis",
+    "Z": "carpentersblocks:carpenters_block"
   },
   "result": {
     "id": "carpentersblocks:carpenters_daylight_sensor",

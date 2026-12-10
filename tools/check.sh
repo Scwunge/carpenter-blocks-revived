@@ -3,8 +3,8 @@
 # Usage: tools/check.sh            (from anywhere in the repository)
 # Exits nonzero if any step fails; per-step logs go to build/check/<step>.log.
 cd "$(dirname "$0")/.." || exit 2
-# Loom needs JDK 21; the shell's own JAVA_HOME may point at an older one. Override with CB_JAVA_HOME.
-export JAVA_HOME="${CB_JAVA_HOME:-/c/Program Files/Microsoft/jdk-21.0.11.10-hotspot}"
+# Minecraft 26.1 needs JDK 25; the shell's own JAVA_HOME may point at an older one. Override with CB_JAVA_HOME.
+export JAVA_HOME="${CB_JAVA_HOME:-/c/Program Files/Microsoft/jdk-25.0.3.9-hotspot}"
 
 logs=build/check
 mkdir -p "$logs"

@@ -3,8 +3,8 @@ package com.carpentersblocks.client.frame;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -18,7 +18,7 @@ import com.carpentersblocks.block.barrier.CarpentersGateBlock;
 /** Frame meshes of the Carpenter's Barrier and Gate, from {@link BarrierGeometry}. */
 public final class BarrierFrames {
 
-    private static final ResourceLocation FRAME = CarpentersBlocks.id("block/frame");
+    private static final Identifier FRAME = CarpentersBlocks.id("block/frame");
 
     private BarrierFrames() {}
 

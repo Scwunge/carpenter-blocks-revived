@@ -2,7 +2,7 @@ package com.carpentersblocks.registry;
 
 import java.util.function.BiConsumer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 import com.carpentersblocks.block.coverable.CoverableBlock;
@@ -16,10 +16,10 @@ public final class TorchContent {
 
     private TorchContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableTorch) {
-            CARPENTERS_TORCH = ModContent.block(registrar, "carpenters_torch", new CarpentersTorchBlock(
-                    CoverableBlock.baseProperties().strength(0.2F).lightLevel(CarpentersTorchBlock::lightLevel)), true);
+            CARPENTERS_TORCH = ModContent.block(registrar, "carpenters_torch", CarpentersTorchBlock::new,
+                    CoverableBlock.baseProperties().strength(0.2F).lightLevel(CarpentersTorchBlock::lightLevel), true);
         }
     }
 }

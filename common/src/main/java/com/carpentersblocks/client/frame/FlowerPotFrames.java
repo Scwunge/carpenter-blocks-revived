@@ -3,19 +3,20 @@ package com.carpentersblocks.client.frame;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import com.carpentersblocks.CarpentersBlocks;
 import com.carpentersblocks.block.barrier.Box;
@@ -35,10 +36,10 @@ import com.carpentersblocks.network.EnrichPlantPayload;
  */
 public final class FlowerPotFrames {
 
-    private static final ResourceLocation SOLID = CarpentersBlocks.id("block/general/solid");
+    private static final Identifier SOLID = CarpentersBlocks.id("block/general/solid");
 
     /** Tint indexes of the soil's and plant's quads, before {@link CoverTint#custom}: the model's tint index plus this. */
-    private static final int SOIL_TINT = 0x00, PLANT_TINT = 0x40, TINT_INDEX_MASK = 0x3F;
+    private static final int SOIL_TINT = 0, PLANT_TINT = 8, TINT_INDEX_MASK = 7;
     /** The richer green of a fertilized plant, as the original's 0.45, 0.80, 0.30. */
     private static final int FERTILIZED_COLOR = 0x73CC4D;
     /** Plants drawn at three quarters of their size, as the original's {@code REDUCED_SCALE}. */
@@ -71,7 +72,7 @@ public final class FlowerPotFrames {
                     mesh.box((float) box.x1() / 16, (float) box.y1() / 16, (float) box.z1() / 16,
                             (float) box.x2() / 16, (float) box.y2() / 16, (float) box.z2() / 16, SOLID);
                 } else {
-                    FixedQuads.box(mesh, box, DesignList.FLOWER_POT.texture(look.design()), FixedQuads.WHITE);
+                    FixedQuads.box(mesh, box, DesignList.FLOWER_POT.texture(look.design()), FixedQuads.NO_TINT);
                 }
             }
             if (look.soil() != null) {
@@ -83,26 +84,24 @@ public final class FlowerPotFrames {
         }
     };
 
-    private static BakedModel model(BlockState state) {
-        return Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
-    }
-
     /** Boxes drawn with a block's face sprites and tints, as the original drew soil and stacked plants. */
     private static void addBlockBoxes(FrameMesh mesh, BlockState block, List<Box> boxes, int tintBase) {
-        BakedModel model = model(block);
-        RandomSource random = RandomSource.create();
+        List<BlockStateModelPart> parts = Quads.parts(block, RandomSource.create(), SEED);
         for (Direction face : Direction.values()) {
-            random.setSeed(SEED);
-            List<BakedQuad> quads = model.getQuads(block, face, random);
+            List<BakedQuad> quads = Quads.quads(parts, face);
             for (Box box : boxes) {
                 for (BakedQuad quad : quads) {
-                    BakedQuad drawn = FixedQuads.face(box, face, quad.getSprite(), FixedQuads.WHITE);
-                    mesh.fixed(quad.isTinted()
-                            ? FixedQuads.withTint(drawn, CoverTint.custom(tintBase | quad.getTintIndex() & TINT_INDEX_MASK))
+                    BakedQuad drawn = FixedQuads.face(box, face, quad.materialInfo().sprite(), FixedQuads.NO_TINT);
+                    mesh.fixed(quad.materialInfo().isTinted()
+                            ? Quads.withTint(drawn, tint(tintBase, quad.materialInfo().tintIndex()))
                             : drawn);
                 }
             }
         }
+    }
+
+    private static int tint(int tintBase, int modelTintIndex) {
+        return CoverTint.custom(tintBase | modelTintIndex & TINT_INDEX_MASK);
     }
 
     private static void addPlant(FrameMesh mesh, BlockState plant, int angle) {
@@ -125,52 +124,43 @@ public final class FlowerPotFrames {
      * {@code lift}, block units), and turned by the angle it was planted at.
      */
     private static void addModel(FrameMesh mesh, BlockState plant, float scale, float lift, int angle) {
-        BakedModel model = model(plant);
-        RandomSource random = RandomSource.create();
+        List<BlockStateModelPart> parts = Quads.parts(plant, RandomSource.create(), SEED);
         List<BakedQuad> quads = new ArrayList<>();
         for (Direction face : Direction.values()) {
-            random.setSeed(SEED);
-            quads.addAll(model.getQuads(plant, face, random));
+            quads.addAll(Quads.quads(parts, face));
         }
-        random.setSeed(SEED);
-        quads.addAll(model.getQuads(plant, null, random));
+        quads.addAll(Quads.quads(parts, null));
 
         float radians = PotGeometry.radians(angle);
         float cos = (float) Math.cos(radians), sin = (float) Math.sin(radians);
         float base = (float) PotGeometry.PLANT_BASE / 16 + lift;
         for (BakedQuad quad : quads) {
-            int[] vertices = quad.getVertices().clone();
-            int stride = vertices.length / 4;
+            Vector3fc[] positions = Quads.positions(quad);
+            Vector3f[] turned = new Vector3f[4];
             for (int i = 0; i < 4; ++i) {
-                int o = i * stride;
-                float x = (Float.intBitsToFloat(vertices[o]) - 0.5F) * scale;
-                float y = Float.intBitsToFloat(vertices[o + 1]) * scale + base;
-                float z = (Float.intBitsToFloat(vertices[o + 2]) - 0.5F) * scale;
-                vertices[o] = Float.floatToRawIntBits(x * cos - z * sin + 0.5F);
-                vertices[o + 1] = Float.floatToRawIntBits(y);
-                vertices[o + 2] = Float.floatToRawIntBits(x * sin + z * cos + 0.5F);
-                // Turn the normal too, where the model has one
-                int normal = vertices[o + 7];
-                if (normal != 0) {
-                    float nx = (byte) (normal & 0xFF) / 127.0F, nz = (byte) ((normal >> 16) & 0xFF) / 127.0F;
-                    int rx = Math.round((nx * cos - nz * sin) * 127), rz = Math.round((nx * sin + nz * cos) * 127);
-                    vertices[o + 7] = (normal & 0xFF00FF00) | (rx & 0xFF) | ((rz & 0xFF) << 16);
-                }
+                float x = (positions[i].x() - 0.5F) * scale;
+                float y = positions[i].y() * scale + base;
+                float z = (positions[i].z() - 0.5F) * scale;
+                turned[i] = new Vector3f(x * cos - z * sin + 0.5F, y, x * sin + z * cos + 0.5F);
             }
-            Direction direction = quad.getDirection();
+            Direction direction = quad.direction();
             if (direction.getAxis() != Direction.Axis.Y) {
                 float dx = direction.getStepX(), dz = direction.getStepZ();
-                direction = Direction.getNearest(dx * cos - dz * sin, 0, dx * sin + dz * cos);
+                direction = Direction.getApproximateNearest(dx * cos - dz * sin, 0, dx * sin + dz * cos);
             }
-            int tint = quad.isTinted() ? CoverTint.custom(PLANT_TINT | quad.getTintIndex() & TINT_INDEX_MASK) : -1;
-            mesh.fixed(new BakedQuad(vertices, tint, direction, quad.getSprite(), quad.isShade()));
+            BakedQuad.MaterialInfo material = quad.materialInfo();
+            if (material.isTinted()) {
+                material = Quads.material(material.sprite(), material.layer(),
+                        tint(PLANT_TINT, material.tintIndex()), material.shade(), material.lightEmission());
+            }
+            mesh.fixed(Quads.bake(turned, Quads.uvs(quad), direction, material));
         }
     }
 
     /** Client hooks: the tint of the soil and plant, and asking the server to fertilize a tintable plant. */
     public static void registerClient(CarpentersFlowerPotBlock block) {
         CoverTint.registerCustom(block, (state, level, pos, tint) -> {
-            if (level == null || pos == null || !(level.getBlockEntity(pos) instanceof FlowerPotBlockEntity pot)) {
+            if (!(level.getBlockEntity(pos) instanceof FlowerPotBlockEntity pot)) {
                 return -1;
             }
             boolean plant = (tint & PLANT_TINT) != 0;
@@ -179,16 +169,16 @@ public final class FlowerPotFrames {
                 return -1;
             }
             if (plant && pot.isFertilized()) {
-                return FERTILIZED_COLOR;
+                return 0xFF000000 | FERTILIZED_COLOR;
             }
-            return Minecraft.getInstance().getBlockColors().getColor(inside, level, pos, tint & TINT_INDEX_MASK);
+            return CoverTint.vanilla(inside, tint & TINT_INDEX_MASK, level, pos);
         });
         CarpentersFlowerPotBlock.requestEnrich = (level, pos) -> {
             if (!(level.getBlockEntity(pos) instanceof FlowerPotBlockEntity pot)) {
                 return false;
             }
             BlockState plant = PotPlants.plantState(pot.getPlant());
-            if (plant == null || Minecraft.getInstance().getBlockColors().getColor(plant, level, pos, 0) == -1) {
+            if (plant == null || !CoverTint.isTinted(plant, 0)) {
                 return false;
             }
             SlopeSelectClient.sender.accept(new EnrichPlantPayload(pos));

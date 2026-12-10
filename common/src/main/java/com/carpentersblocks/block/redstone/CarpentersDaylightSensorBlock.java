@@ -1,5 +1,7 @@
 package com.carpentersblocks.block.redstone;
 
+import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
@@ -91,7 +93,7 @@ public class CarpentersDaylightSensorBlock extends SidedRedstoneBlock {
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
             BlockEntityType<T> type) {
-        return level.isClientSide ? null : (tickLevel, pos, tickState, be) -> {
+        return level.isClientSide() ? null : (tickLevel, pos, tickState, be) -> {
             if (tickLevel.getGameTime() % UPDATE_TICKS == 0L) {
                 updateReading(tickLevel, pos, tickState);
             }
@@ -103,7 +105,7 @@ public class CarpentersDaylightSensorBlock extends SidedRedstoneBlock {
             return;
         }
         int skylight = level.getBrightness(LightLayer.SKY, pos) - level.getSkyDarken();
-        int reading = state.getValue(SENSITIVITY).reading(state.getValue(FACING), skylight, level.getSunAngle(1.0F),
+        int reading = state.getValue(SENSITIVITY).reading(state.getValue(FACING), skylight, level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, pos) * Mth.DEG_TO_RAD,
                 level.isThundering());
         if (reading != state.getValue(READING)) {
             setPowerState(level, pos, state.setValue(READING, reading));
@@ -115,7 +117,7 @@ public class CarpentersDaylightSensorBlock extends SidedRedstoneBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             SensorSensitivity next = state.getValue(SENSITIVITY).next();
             setPowerState(level, pos, state.setValue(SENSITIVITY, next));
             message(player, "sensitivity_" + next.getSerializedName());

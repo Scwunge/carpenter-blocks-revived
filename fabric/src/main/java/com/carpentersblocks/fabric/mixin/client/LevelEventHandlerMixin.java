@@ -1,7 +1,7 @@
 package com.carpentersblocks.fabric.mixin.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LevelEventHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,8 +17,8 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.carpentersblocks.block.coverable.CoverableBlock;
 
 /** Breaking a coverable block sounds like its base cover (the break event fires while the cover is still there). */
-@Mixin(LevelRenderer.class)
-abstract class LevelRendererMixin {
+@Mixin(LevelEventHandler.class)
+abstract class LevelEventHandlerMixin {
 
     @Shadow
     private ClientLevel level;

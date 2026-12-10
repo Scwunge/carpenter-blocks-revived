@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,7 +37,8 @@ public class WindChargeTests {
     private static void burst(GameTestHelper helper, BlockPos pos) {
         Vec3 at = Vec3.atCenterOf(helper.absolutePos(pos));
         helper.getLevel().explode(null, null, null, at.x, at.y, at.z, 1.2F, false, Level.ExplosionInteraction.TRIGGER,
-                ParticleTypes.GUST_EMITTER_SMALL, ParticleTypes.GUST_EMITTER_LARGE, SoundEvents.WIND_CHARGE_BURST);
+                ParticleTypes.GUST_EMITTER_SMALL, ParticleTypes.GUST_EMITTER_LARGE, WeightedList.of(),
+                SoundEvents.WIND_CHARGE_BURST);
     }
 
     private static boolean opens(BlockState state) {

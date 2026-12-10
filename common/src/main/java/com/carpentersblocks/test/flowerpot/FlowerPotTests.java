@@ -43,14 +43,14 @@ public class FlowerPotTests {
     }
 
     private static FlowerPotBlockEntity pot(GameTestHelper helper) {
-        return (FlowerPotBlockEntity) helper.getBlockEntity(POT);
+        return helper.getBlockEntity(POT, FlowerPotBlockEntity.class);
     }
 
     /** The middle of the soil area on top, or the middle of a side. */
     private static BlockHitResult hit(GameTestHelper helper, Direction face) {
         Vec3 center = Vec3.atBottomCenterOf(helper.absolutePos(POT));
         Vec3 at = face == Direction.UP ? center.add(0, PotGeometry.SOIL.y2() / 16, 0)
-                : center.add(Vec3.atLowerCornerOf(face.getNormal()).scale(3.0 / 16)).add(0, 3.0 / 16, 0);
+                : center.add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(3.0 / 16)).add(0, 3.0 / 16, 0);
         return new BlockHitResult(at, face, helper.absolutePos(POT), false);
     }
 
@@ -65,7 +65,7 @@ public class FlowerPotTests {
     /** Sneak left-click with the hammer, looking straight down on the pot from above. */
     private static void hammerFromAbove(GameTestHelper helper, Player player) {
         BlockPos abs = helper.absolutePos(POT);
-        player.moveTo(abs.getX() + 0.5, abs.getY() + 1.0, abs.getZ() + 0.5, 0, 90);
+        player.snapTo(abs.getX() + 0.5, abs.getY() + 1.0, abs.getZ() + 0.5, 0, 90);
         player.setShiftKeyDown(true);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModContent.CARPENTERS_HAMMER));
         Level level = helper.getLevel();
@@ -123,7 +123,7 @@ public class FlowerPotTests {
         helper.succeed();
     }
 
-    @CBGameTest
+    @CBGameTest(structure = "empty_tall")
     public void sneakHammerTakesOutPlantThenSoil(GameTestHelper helper) {
         Player player = placePot(helper, GameType.CREATIVE);
         use(helper, player, Items.DIRT, Direction.UP);

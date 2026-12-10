@@ -1,7 +1,7 @@
 package com.carpentersblocks.block.safe;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,13 +23,13 @@ public enum SafePanel {
     @Nullable
     private final TagKey<Item> upgrade;
     private final Block block;
-    private final ResourceLocation texture;
+    private final Identifier texture;
 
     SafePanel(@Nullable String upgradeTag, Block block, String texture) {
         this.upgrade = upgradeTag == null ? null
-                : TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", upgradeTag));
+                : TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", upgradeTag));
         this.block = block;
-        this.texture = ResourceLocation.withDefaultNamespace("block/" + texture);
+        this.texture = Identifier.withDefaultNamespace("block/" + texture);
     }
 
     /** The block the panel looks like; its sound plays when the upgrade goes in. */
@@ -37,7 +37,7 @@ public enum SafePanel {
         return block;
     }
 
-    public ResourceLocation texture() {
+    public Identifier texture() {
         return texture;
     }
 

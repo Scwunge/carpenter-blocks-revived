@@ -2,7 +2,7 @@ package com.carpentersblocks.registry;
 
 import java.util.function.BiConsumer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 import com.carpentersblocks.block.coverable.CoverableBlock;
@@ -22,24 +22,24 @@ public final class RedstoneContent {
 
     private RedstoneContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         // Hardness as their vanilla counterparts; the switches have nothing to stand on, as vanilla's
         if (CBConfig.enableButton) {
             CARPENTERS_BUTTON = ModContent.block(registrar, "carpenters_button",
-                    new CarpentersButtonBlock(CoverableBlock.baseProperties().noCollission().strength(0.5F)), true);
+                    CarpentersButtonBlock::new, CoverableBlock.baseProperties().noCollision().strength(0.5F), true);
         }
         if (CBConfig.enableLever) {
             CARPENTERS_LEVER = ModContent.block(registrar, "carpenters_lever",
-                    new CarpentersLeverBlock(CoverableBlock.baseProperties().noCollission().strength(0.5F)), true);
+                    CarpentersLeverBlock::new, CoverableBlock.baseProperties().noCollision().strength(0.5F), true);
         }
         if (CBConfig.enablePressurePlate) {
             CARPENTERS_PRESSURE_PLATE = ModContent.block(registrar, "carpenters_pressure_plate",
-                    new CarpentersPressurePlateBlock(CoverableBlock.baseProperties().noCollission().strength(0.5F)),
+                    CarpentersPressurePlateBlock::new, CoverableBlock.baseProperties().noCollision().strength(0.5F),
                     true);
         }
         if (CBConfig.enableDaylightSensor) {
             CARPENTERS_DAYLIGHT_SENSOR = ModContent.block(registrar, "carpenters_daylight_sensor",
-                    new CarpentersDaylightSensorBlock(CoverableBlock.baseProperties().strength(0.2F)), true);
+                    CarpentersDaylightSensorBlock::new, CoverableBlock.baseProperties().strength(0.2F), true);
         }
     }
 }

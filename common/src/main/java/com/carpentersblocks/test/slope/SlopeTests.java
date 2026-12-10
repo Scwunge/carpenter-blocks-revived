@@ -76,7 +76,7 @@ public class SlopeTests {
 
     private static BlockHitResult hit(GameTestHelper helper, BlockPos pos, Direction face) {
         Vec3 center = Vec3.atCenterOf(helper.absolutePos(pos));
-        Vec3 onFace = center.add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        Vec3 onFace = center.add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
         return new BlockHitResult(onFace, face, helper.absolutePos(pos), false);
     }
 
@@ -193,7 +193,7 @@ public class SlopeTests {
             SlopeContent.CARPENTERS_SLOPE.use(level.getBlockState(pos), level, pos, player,
                     InteractionHand.MAIN_HAND, hit(helper, ON_FLOOR, face));
         }
-        CoverData data = ((CoverableBlockEntity) helper.getBlockEntity(ON_FLOOR)).getCoverData();
+        CoverData data = helper.getBlockEntity(ON_FLOOR, CoverableBlockEntity.class).getCoverData();
         check(helper, data.hasCover(CoverData.BASE), "first cover goes on the base");
         check(helper, !data.hasCover(Direction.UP.get3DDataValue()), "the sloped top takes no side cover");
         check(helper, data.hasCover(Direction.SOUTH.get3DDataValue()), "the full back takes a side cover");
@@ -203,7 +203,7 @@ public class SlopeTests {
     @CBGameTest
     public void opaqueCoversMakeSlopesSolid(GameTestHelper helper) {
         setSlope(helper, ON_FLOOR, Slope.WEDGE_POS_N);
-        CoverableBlockEntity be = helper.getBlockEntity(ON_FLOOR);
+        CoverableBlockEntity be = helper.getBlockEntity(ON_FLOOR, CoverableBlockEntity.class);
         check(helper, !helper.getBlockState(ON_FLOOR).getValue(CarpentersSlopeBlock.SOLID), "bare frame is not solid");
         be.setCover(CoverData.BASE, Blocks.STONE.defaultBlockState());
         check(helper, helper.getBlockState(ON_FLOOR).getValue(CarpentersSlopeBlock.SOLID), "stone slope is solid");
@@ -236,7 +236,7 @@ public class SlopeTests {
             SlopeKind expected = SlopeKind.of(slope);
             check(helper, drops.size() == 1 && drops.get(0).is(SlopeContent.CARPENTERS_SLOPE_ITEM)
                     && SlopeItem.kind(drops.get(0)) == expected, slope + " must drop a " + expected + ": " + drops);
-            ItemStack picked = SlopeContent.CARPENTERS_SLOPE.getCloneItemStack(level, pos, level.getBlockState(pos));
+            ItemStack picked = level.getBlockState(pos).getCloneItemStack(level, pos, false);
             check(helper, SlopeItem.kind(picked) == expected, slope + " must pick a " + expected);
         }
         helper.succeed();
@@ -246,7 +246,7 @@ public class SlopeTests {
     public void slopeSelectCyclesTheHeldKind(GameTestHelper helper) {
         Player player = player(helper, GameType.SURVIVAL, Direction.SOUTH, slopeItem(SlopeKind.WEDGE));
         player.getInventory().setItem(1, new ItemStack(Blocks.STONE));
-        int slot = player.getInventory().selected;
+        int slot = player.getInventory().getSelectedSlot();
 
         SlopeSelectPayload.handle(new SlopeSelectPayload(slot, true), player);
         check(helper, SlopeItem.kind(player.getMainHandItem()) == SlopeKind.OBLIQUE_INTERIOR, "scroll up: next kind");

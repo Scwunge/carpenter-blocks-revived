@@ -1,10 +1,12 @@
 package com.carpentersblocks.block.coverable;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -16,9 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -52,7 +54,11 @@ public final class AttributeItems {
      * {@code null} if the item can't be used as a cover.
      * <p>
      * As in the original, full blocks, slabs, panes and glass-like blocks qualify. Slabs cover as their double slab
-     * so the faces show the slab's texture.
+     * so the faces show the slab's texture. Unlike the original, a full block with a block entity (a machine, a
+     * cabinet, a modded storage block) qualifies too when it draws as a plain model: a cover keeps only its look.
+     * Blocks a block entity renderer draws (chests, beds, shulker boxes) have no model to show, so they don't: in
+     * 26.1 they no longer have a render shape of their own, so chests and beds go by their shape, and shulker boxes,
+     * the one such full cube, by name.
      */
     @Nullable
     public static BlockState coverStateFor(ItemStack stack, @Nullable Player player, InteractionHand hand,
@@ -78,7 +84,7 @@ public final class AttributeItems {
         }
 
         if (!allowed.test(defaultState)) {
-            if (block instanceof EntityBlock) {
+            if (block instanceof ShulkerBoxBlock) {
                 return null;
             }
             if (block instanceof SlabBlock) {
@@ -118,9 +124,10 @@ public final class AttributeItems {
     @Nullable
     public static DyeColor anyDyeFor(ItemStack stack) {
         DyeColor color = null;
-        if (stack.getItem() instanceof DyeItem dyeItem) {
-            color = dyeItem.getDyeColor();
-        } else {
+        if (stack.getItem() instanceof DyeItem) {
+            color = stack.get(DataComponents.DYE);
+        }
+        if (color == null) {
             for (DyeColor candidate : DyeColor.values()) {
                 if (stack.is(dyeTag(candidate))) {
                     color = candidate;
@@ -137,7 +144,7 @@ public final class AttributeItems {
 
     /** The common {@code c:dyes/<color>} tag shared by both loaders. */
     private static TagKey<Item> dyeTag(DyeColor color) {
-        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "dyes/" + color.getName()));
+        return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "dyes/" + color.getName()));
     }
 
     /** Item to drop when a cover is removed. */
@@ -147,6 +154,6 @@ public final class AttributeItems {
 
     /** Item to drop when a dye is removed. */
     public static ItemStack dyeDrop(DyeColor dye) {
-        return new ItemStack(DyeItem.byColor(dye));
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dye.getName() + "_dye")));
     }
 }

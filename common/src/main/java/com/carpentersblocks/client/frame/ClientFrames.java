@@ -1,9 +1,6 @@
 package com.carpentersblocks.client.frame;
 
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
 
-import com.carpentersblocks.CarpentersBlocks;
 import com.carpentersblocks.registry.BarrierContent;
 import com.carpentersblocks.registry.BedContent;
 import com.carpentersblocks.registry.CollapsibleContent;
@@ -70,13 +67,5 @@ public final class ClientFrames {
         if (SafeContent.CARPENTERS_SAFE != null) {
             FrameModels.register(SafeContent.CARPENTERS_SAFE, SafeFrames.SAFE);
         }
-    }
-
-    /** The item model to use for an item's baked inventory model; items with code-built models get theirs. */
-    public static BakedModel itemModel(ResourceLocation itemId, BakedModel baked) {
-        if (itemId.equals(CarpentersBlocks.id("carpenters_slope"))) {
-            return new SlopeItemModel(baked);
-        }
-        return baked;
     }
 }

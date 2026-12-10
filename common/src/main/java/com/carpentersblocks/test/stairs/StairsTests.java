@@ -63,7 +63,7 @@ public class StairsTests {
 
     private static BlockHitResult hit(GameTestHelper helper, BlockPos pos, Direction face) {
         Vec3 center = Vec3.atCenterOf(helper.absolutePos(pos));
-        Vec3 onFace = center.add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        Vec3 onFace = center.add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
         return new BlockHitResult(onFace, face, helper.absolutePos(pos), false);
     }
 
@@ -174,7 +174,7 @@ public class StairsTests {
             StairsContent.CARPENTERS_STAIRS.use(level.getBlockState(pos), level, pos, player,
                     InteractionHand.MAIN_HAND, hit(helper, ON_FLOOR, Direction.SOUTH));
         }
-        CoverData data = ((CoverableBlockEntity) helper.getBlockEntity(ON_FLOOR)).getCoverData();
+        CoverData data = helper.getBlockEntity(ON_FLOOR, CoverableBlockEntity.class).getCoverData();
         check(helper, data.hasCover(CoverData.BASE), "first cover goes on the base");
         check(helper, data.hasCover(Direction.SOUTH.get3DDataValue()), "second cover goes on the clicked side");
         helper.succeed();
@@ -183,7 +183,7 @@ public class StairsTests {
     @CBGameTest
     public void opaqueCoversMakeStairsSolid(GameTestHelper helper) {
         setStairs(helper, ON_FLOOR, StairsShape.POS_N);
-        CoverableBlockEntity be = helper.getBlockEntity(ON_FLOOR);
+        CoverableBlockEntity be = helper.getBlockEntity(ON_FLOOR, CoverableBlockEntity.class);
         check(helper, !helper.getBlockState(ON_FLOOR).getValue(CarpentersStairsBlock.SOLID), "bare frame is not solid");
         be.setCover(CoverData.BASE, Blocks.STONE.defaultBlockState());
         check(helper, helper.getBlockState(ON_FLOOR).getValue(CarpentersStairsBlock.SOLID), "stone stairs are solid");

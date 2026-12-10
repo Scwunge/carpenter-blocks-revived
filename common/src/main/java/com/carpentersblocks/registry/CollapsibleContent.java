@@ -2,7 +2,7 @@ package com.carpentersblocks.registry;
 
 import java.util.function.BiConsumer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 import com.carpentersblocks.block.collapsible.CarpentersCollapsibleBlock;
@@ -16,11 +16,11 @@ public final class CollapsibleContent {
 
     private CollapsibleContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableCollapsibleBlock) {
             // The original's hardness
             CARPENTERS_COLLAPSIBLE_BLOCK = ModContent.block(registrar, "carpenters_collapsible_block",
-                    new CarpentersCollapsibleBlock(CoverableBlock.baseProperties().strength(0.2F)), true);
+                    CarpentersCollapsibleBlock::new, CoverableBlock.baseProperties().strength(0.2F), true);
         }
     }
 }

@@ -57,7 +57,7 @@ public final class Openables {
 
     /** Tells the player how the door now opens, as the original's activation messages. */
     public static void rigidityMessage(Player player, boolean rigid) {
-        player.displayClientMessage(Component.translatable(
-                "message." + CarpentersBlocks.MOD_ID + (rigid ? ".activation_iron" : ".activation_wood")), false);
+        player.sendSystemMessage(Component.translatable(
+                "message." + CarpentersBlocks.MOD_ID + (rigid ? ".activation_iron" : ".activation_wood")));
     }
 }

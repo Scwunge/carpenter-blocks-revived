@@ -1,8 +1,8 @@
 package com.carpentersblocks.client.frame;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -20,8 +20,8 @@ import com.carpentersblocks.block.sided.SidedBlock;
  */
 public final class LadderFrames {
 
-    private static final ResourceLocation FRAME = CarpentersBlocks.id("block/frame");
-    private static final ResourceLocation IRON = ResourceLocation.withDefaultNamespace("block/iron_block");
+    private static final Identifier FRAME = CarpentersBlocks.id("block/frame");
+    private static final Identifier IRON = Identifier.withDefaultNamespace("block/iron_block");
 
     private LadderFrames() {}
 
@@ -43,7 +43,7 @@ public final class LadderFrames {
                         (float) box.y2() / 16, (float) box.z2() / 16, FRAME);
             }
             for (Box box : parts.iron()) {
-                FixedQuads.box(mesh, box, IRON, FixedQuads.WHITE);
+                FixedQuads.box(mesh, box, IRON, FixedQuads.NO_TINT);
             }
         }
     };

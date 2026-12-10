@@ -8,8 +8,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -19,6 +21,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -97,7 +101,7 @@ public class PersistenceTests {
     private static <T extends BlockEntity> T place(GameTestHelper helper, BlockState state, Class<T> type) {
         helper.setBlock(POS.below(), Blocks.STONE);
         helper.setBlock(POS, state);
-        return type.cast(helper.getBlockEntity(POS));
+        return helper.getBlockEntity(POS, type);
     }
 
     /** Every attribute a coverable block can hold, on the base and a side. */
@@ -124,7 +128,8 @@ public class PersistenceTests {
 
         // What clients get to draw it carries the same covers
         CoverableBlockEntity client = new CoverableBlockEntity(be.getBlockPos(), be.getBlockState());
-        client.loadWithComponents(be.getUpdateTag(registries(helper)), registries(helper));
+        client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries(helper),
+                be.getUpdateTag(registries(helper))));
         check(helper, client.getCoverData().equals(be.getCoverData()), "update tag: cover data");
         helper.succeed();
     }
@@ -136,7 +141,7 @@ public class PersistenceTests {
         decorate(be);
         checkSame(helper, reload(helper, be), be, "slope");
         // The kind is the block state's, so it travels in the chunk; the picked item carries it
-        ItemStack picked = SlopeContent.CARPENTERS_SLOPE.getCloneItemStack(helper.getLevel(), be.getBlockPos(), state);
+        ItemStack picked = state.getCloneItemStack(helper.getLevel(), be.getBlockPos(), true);
         check(helper, SlopeItem.kind(picked) == SlopeKind.of(state.getValue(CarpentersSlopeBlock.SLOPE)),
                 "picked kind");
         helper.succeed();
@@ -214,9 +219,10 @@ public class PersistenceTests {
         tile.setDesign("stock_grid");
         tile.setDye(DyeColor.LIME);
         tile.setRotation(3);
-        CompoundTag tag = tile.saveWithoutId(new CompoundTag());
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries(helper));
+        tile.saveWithoutId(out);
         CarpentersTileEntity loaded = new CarpentersTileEntity(helper.getLevel(), BlockPos.ZERO, Direction.UP);
-        loaded.load(tag);
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, registries(helper), out.buildResult()));
         check(helper, loaded.getDesign().equals("stock_grid"), "design " + loaded.getDesign());
         check(helper, loaded.getDye() == DyeColor.LIME, "dye " + loaded.getDye());
         check(helper, loaded.getRotation() == 3, "rotation " + loaded.getRotation());
@@ -234,14 +240,15 @@ public class PersistenceTests {
                 abs.getX(), abs.getY(), abs.getZ());
         helper.getLevel().getServer().getCommands().performPrefixedCommand(
                 helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput(), command);
-        CoverableBlockEntity be = (CoverableBlockEntity) helper.getBlockEntity(POS);
+        CoverableBlockEntity be = helper.getBlockEntity(POS, CoverableBlockEntity.class);
         CoverData data = be.getCoverData();
         check(helper, Blocks.STONE.defaultBlockState().equals(data.cover(CoverData.BASE)), "cover");
         check(helper, data.dye(CoverData.BASE) == DyeColor.BLUE, "dye");
         check(helper, "brick".equals(data.design(CoverData.BASE)), "design");
         // And clients would draw the same
         CoverableBlockEntity client = new CoverableBlockEntity(be.getBlockPos(), be.getBlockState());
-        client.loadWithComponents(be.getUpdateTag(registries(helper)), registries(helper));
+        client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries(helper),
+                be.getUpdateTag(registries(helper))));
         check(helper, client.getCoverData().equals(data), "update tag");
         helper.succeed();
     }
@@ -250,13 +257,16 @@ public class PersistenceTests {
 
     /** As Ctrl pick-block: the block entity's data saved onto the item, then the item placed on the floor. */
     private static BlockEntity pickAndPlace(GameTestHelper helper, BlockEntity be, ItemStack stack, BlockPos at) {
-        be.saveToItem(stack, registries(helper));
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries(helper));
+        be.saveCustomOnly(out);
+        BlockItem.setBlockEntityData(stack, be.getType(), out);
+        stack.applyComponents(be.collectComponents());
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockPos floor = helper.absolutePos(at.below());
         stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false)));
-        BlockEntity placed = helper.getBlockEntity(at);
+        BlockEntity placed = helper.getBlockEntity(at, BlockEntity.class);
         if (placed == null) {
             helper.fail("nothing placed at " + at);
         }
@@ -280,7 +290,7 @@ public class PersistenceTests {
         be.setDye(CoverData.BASE, DyeColor.CYAN, new ItemStack(Items.CYAN_DYE));
         Block block = ModContent.CARPENTERS_BLOCK;
         CoverableBlockEntity copy = (CoverableBlockEntity) pickAndPlace(helper, be,
-                block.getCloneItemStack(helper.getLevel(), be.getBlockPos(), be.getBlockState()), POS.east());
+                be.getBlockState().getCloneItemStack(helper.getLevel(), be.getBlockPos(), true), POS.east());
         check(helper, copy.getCoverData().equals(be.getCoverData()), "covers and dye copied");
         helper.succeed();
     }
@@ -291,8 +301,7 @@ public class PersistenceTests {
         CoverableBlockEntity be = place(helper, SlopeContent.CARPENTERS_SLOPE.defaultBlockState(),
                 CoverableBlockEntity.class);
         be.setCover(CoverData.BASE, Blocks.SANDSTONE.defaultBlockState());
-        ItemStack picked = SlopeContent.CARPENTERS_SLOPE.getCloneItemStack(helper.getLevel(), be.getBlockPos(),
-                be.getBlockState());
+        ItemStack picked = be.getBlockState().getCloneItemStack(helper.getLevel(), be.getBlockPos(), true);
         SlopeKind kind = SlopeItem.kind(picked);
         CoverableBlockEntity copy = (CoverableBlockEntity) pickAndPlace(helper, be, picked, POS.east());
         check(helper, copy.getCoverData().equals(be.getCoverData()), "covers copied");
@@ -309,8 +318,7 @@ public class PersistenceTests {
         safe.setCover(CoverData.BASE, Blocks.IRON_BLOCK.defaultBlockState());
         safe.setItem(0, new ItemStack(Items.APPLE, 5));
         SafeBlockEntity copy = (SafeBlockEntity) pickAndPlace(helper, safe,
-                SafeContent.CARPENTERS_SAFE.getCloneItemStack(helper.getLevel(), safe.getBlockPos(),
-                        safe.getBlockState()), POS.east());
+                safe.getBlockState().getCloneItemStack(helper.getLevel(), safe.getBlockPos(), true), POS.east());
         check(helper, copy.getCoverData().equals(safe.getCoverData()), "covers copied");
         check(helper, ItemStack.matches(copy.getItem(0), new ItemStack(Items.APPLE, 5)), "contents copied");
         check(helper, ItemStack.matches(safe.getItem(0), new ItemStack(Items.APPLE, 5)), "original untouched");

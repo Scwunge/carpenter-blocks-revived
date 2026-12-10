@@ -120,7 +120,7 @@ public class CarpentersLadderBlock extends SidedBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(TYPE, state.getValue(TYPE).previous()), Block.UPDATE_ALL);
         }
         return true;

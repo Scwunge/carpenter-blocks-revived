@@ -50,7 +50,7 @@ abstract class LivingEntityMixin extends Entity {
         return false;
     }
 
-    @WrapOperation(method = "travel", at = @At(value = "INVOKE",
+    @WrapOperation(method = "travelInAir", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/Block;getFriction()F"))
     private float carpentersblocks$coverFriction(Block block, Operation<Float> original) {
         if (block instanceof CoverableBlock coverable) {

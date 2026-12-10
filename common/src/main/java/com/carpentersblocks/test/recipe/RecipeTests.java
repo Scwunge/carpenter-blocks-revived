@@ -1,15 +1,20 @@
 package com.carpentersblocks.test.recipe;
 
+import java.util.List;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
 import com.carpentersblocks.CarpentersBlocks;
@@ -23,7 +28,7 @@ public class RecipeTests {
 
     private static final String TILE_RECIPE = """
             {"type": "carpentersblocks:configured_shaped", "category": "misc", "pattern": ["XXX", "YYY"],
-             "key": {"X": {"item": "minecraft:terracotta"}, "Y": {"item": "carpentersblocks:carpenters_block"}},
+             "key": {"X": "minecraft:terracotta", "Y": "carpentersblocks:carpenters_block"},
              "result": {"id": "carpentersblocks:carpenters_tile", "count": 12},
              "quantity_option": "recipeQuantityTile"}""";
 
@@ -33,13 +38,22 @@ public class RecipeTests {
         }
     }
 
+    /** What crafting the recipe from the first item of each ingredient gives. */
+    private static ItemStack result(ShapedRecipe recipe) {
+        List<ItemStack> grid = recipe.getIngredients().stream()
+                .map(slot -> slot.map(ingredient -> new ItemStack(ingredient.items().findFirst().orElseThrow()))
+                        .orElse(ItemStack.EMPTY))
+                .toList();
+        return recipe.assemble(CraftingInput.of(recipe.getWidth(), recipe.getHeight(), grid));
+    }
+
     @CBGameTest
     public void loadedRecipesGiveTheDefaultCount(GameTestHelper helper) {
-        RecipeHolder<?> holder = helper.getLevel().getRecipeManager()
-                .byKey(CarpentersBlocks.id("carpenters_tile")).orElse(null);
+        RecipeHolder<?> holder = helper.getLevel().getServer().getRecipeManager()
+                .byKey(ResourceKey.create(Registries.RECIPE, CarpentersBlocks.id("carpenters_tile"))).orElse(null);
         check(helper, holder != null && holder.value() instanceof ShapedRecipe, "the tile recipe is loaded, shaped");
-        check(helper, holder.value().getSerializer() == RecipeSerializer.SHAPED_RECIPE, "syncs as vanilla shaped");
-        int count = holder.value().getResultItem(helper.getLevel().registryAccess()).getCount();
+        check(helper, holder.value().getSerializer() == ShapedRecipe.SERIALIZER, "syncs as vanilla shaped");
+        int count = result((ShapedRecipe) holder.value()).getCount();
         check(helper, count == CBConfig.recipeQuantityTile, "default count: " + count);
         helper.succeed();
     }
@@ -53,8 +67,8 @@ public class RecipeTests {
             ConfiguredShapedRecipe recipe = ConfiguredShapedRecipe.CODEC.codec()
                     .parse(helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), json)
                     .getOrThrow();
-            check(helper, recipe.getResultItem(helper.getLevel().registryAccess()).is(TileContent.CARPENTERS_TILE_ITEM)
-                    && recipe.getResultItem(helper.getLevel().registryAccess()).getCount() == 3, "3 tiles");
+            ItemStack result = result(recipe);
+            check(helper, result.is(TileContent.CARPENTERS_TILE_ITEM) && result.getCount() == 3, "3 tiles");
             json.addProperty("quantity_option", "enableTile");
             check(helper, ConfiguredShapedRecipe.CODEC.codec().parse(
                     helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), json).isError(),
@@ -69,8 +83,8 @@ public class RecipeTests {
     @CBGameTest
     public void everyRecipeHasAnUnlockAdvancement(GameTestHelper helper) {
         int recipes = 0;
-        for (RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {
-            ResourceLocation id = holder.id();
+        for (RecipeHolder<?> holder : helper.getLevel().getServer().getRecipeManager().getRecipes()) {
+            Identifier id = holder.id().identifier();
             if (!id.getNamespace().equals(CarpentersBlocks.MOD_ID)) {
                 continue;
             }
@@ -82,10 +96,10 @@ public class RecipeTests {
                 case REDSTONE -> "redstone";
                 case MISC -> "misc";
             };
-            ResourceLocation advancementId = CarpentersBlocks.id("recipes/" + folder + "/" + id.getPath());
+            Identifier advancementId = CarpentersBlocks.id("recipes/" + folder + "/" + id.getPath());
             AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements().get(advancementId);
             check(helper, advancement != null, "no advancement " + advancementId);
-            check(helper, advancement.value().rewards().recipes().contains(id), advancementId + " unlocks " + id);
+            check(helper, advancement.value().rewards().recipes().contains(holder.id()), advancementId + " unlocks " + id);
             check(helper, advancement.value().criteria().containsKey("has_the_recipe"), advancementId + " criteria");
         }
         check(helper, recipes > 0, "found the recipes");

@@ -5,10 +5,10 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
@@ -30,39 +30,28 @@ public class ConfiguredShapedRecipe extends ShapedRecipe {
             Option::key);
 
     public static final MapCodec<ConfiguredShapedRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Codec.STRING.optionalFieldOf("group", "").forGetter(ShapedRecipe::getGroup),
-            CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC)
-                    .forGetter(ShapedRecipe::category),
+            Recipe.CommonInfo.MAP_CODEC.forGetter(recipe -> recipe.commonInfo),
+            CraftingRecipe.CraftingBookInfo.MAP_CODEC.forGetter(recipe -> recipe.bookInfo),
             ShapedRecipePattern.MAP_CODEC.forGetter(recipe -> recipe.pattern),
-            ItemStack.STRICT_CODEC.fieldOf("result").forGetter(recipe -> recipe.unconfiguredResult),
-            Codec.BOOL.optionalFieldOf("show_notification", true).forGetter(ShapedRecipe::showNotification),
+            ItemStackTemplate.CODEC.fieldOf("result").forGetter(recipe -> recipe.unconfiguredResult),
             QUANTITY_OPTION.fieldOf("quantity_option").forGetter(recipe -> recipe.quantityOption))
             .apply(instance, ConfiguredShapedRecipe::new));
 
-    public static final RecipeSerializer<ConfiguredShapedRecipe> SERIALIZER = new RecipeSerializer<>() {
-        @Override
-        public MapCodec<ConfiguredShapedRecipe> codec() {
-            return CODEC;
-        }
-
-        /** Never used: the recipe syncs as a vanilla shaped recipe (see {@link #getSerializer}). */
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, ConfiguredShapedRecipe> streamCodec() {
-            return StreamCodec.of((buf, recipe) -> {
+    /** The stream codec is never used: the recipe syncs as a vanilla shaped recipe (see {@link #getSerializer}). */
+    public static final RecipeSerializer<ConfiguredShapedRecipe> SERIALIZER = new RecipeSerializer<>(CODEC,
+            StreamCodec.of((buf, recipe) -> {
                 throw new UnsupportedOperationException("Configured shaped recipes sync as vanilla shaped recipes");
             }, buf -> {
                 throw new UnsupportedOperationException("Configured shaped recipes sync as vanilla shaped recipes");
-            });
-        }
-    };
+            }));
 
     private final ShapedRecipePattern pattern;
-    private final ItemStack unconfiguredResult;
+    private final ItemStackTemplate unconfiguredResult;
     private final Option quantityOption;
 
-    public ConfiguredShapedRecipe(String group, CraftingBookCategory category, ShapedRecipePattern pattern,
-            ItemStack result, boolean showNotification, Option quantityOption) {
-        super(group, category, pattern, result.copyWithCount((Integer) quantityOption.get()), showNotification);
+    public ConfiguredShapedRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo,
+            ShapedRecipePattern pattern, ItemStackTemplate result, Option quantityOption) {
+        super(commonInfo, bookInfo, pattern, result.withCount((Integer) quantityOption.get()));
         this.pattern = pattern;
         this.unconfiguredResult = result;
         this.quantityOption = quantityOption;
@@ -70,8 +59,8 @@ public class ConfiguredShapedRecipe extends ShapedRecipe {
 
     /** Vanilla's, so the recipe goes to clients as a plain shaped recipe. */
     @Override
-    public RecipeSerializer<?> getSerializer() {
-        return RecipeSerializer.SHAPED_RECIPE;
+    public RecipeSerializer<ShapedRecipe> getSerializer() {
+        return ShapedRecipe.SERIALIZER;
     }
 
     private static DataResult<Option> option(String key) {

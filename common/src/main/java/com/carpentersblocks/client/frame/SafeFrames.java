@@ -3,13 +3,14 @@ package com.carpentersblocks.client.frame;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.carpentersblocks.CarpentersBlocks;
+import com.carpentersblocks.client.CoverTint;
 import com.carpentersblocks.block.barrier.Box;
 import com.carpentersblocks.block.safe.CarpentersSafeBlock;
 import com.carpentersblocks.block.safe.SafeBlockEntity;
@@ -22,8 +23,8 @@ import com.carpentersblocks.block.safe.SafePanel;
  */
 public final class SafeFrames {
 
-    private static final ResourceLocation SOLID = CarpentersBlocks.id("block/general/solid");
-    private static final ResourceLocation LIGHT = CarpentersBlocks.id("block/safe/safe_light");
+    private static final Identifier SOLID = CarpentersBlocks.id("block/general/solid");
+    private static final Identifier LIGHT = CarpentersBlocks.id("block/safe/safe_light");
 
     private static final int LOCKED_ACTIVE = 0xff0000;
     private static final int LOCKED_INACTIVE = 0x7e3636;
@@ -59,7 +60,7 @@ public final class SafeFrames {
                         (float) b.y2() / 16, (float) b.z2() / 16, SOLID);
             }
             for (Box box : SafeGeometry.metal(open)) {
-                FixedQuads.box(mesh, box.facing(facing), safe.panel().texture(), FixedQuads.WHITE);
+                FixedQuads.box(mesh, box.facing(facing), safe.panel().texture(), FixedQuads.NO_TINT);
             }
 
             TextureAtlasSprite light = FixedQuads.sprite(LIGHT);
@@ -75,19 +76,14 @@ public final class SafeFrames {
 
     private static void light(FrameMesh mesh, Box box, TextureAtlasSprite sprite, boolean lit, int active,
             int inactive) {
-        int color = abgr(lit ? active : inactive);
+        int tint = CoverTint.color(lit ? active : inactive);
         for (Direction face : Direction.values()) {
-            var quad = FixedQuads.face(box, face, sprite, color);
+            var quad = FixedQuads.face(box, face, sprite, tint);
             if (lit) {
                 mesh.fixedEmissive(quad);
             } else {
                 mesh.fixed(quad);
             }
         }
-    }
-
-    /** An opaque RGB color as a vertex's packed ABGR color. */
-    private static int abgr(int rgb) {
-        return 0xFF000000 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | (rgb >> 16 & 0xFF);
     }
 }

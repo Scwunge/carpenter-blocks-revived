@@ -35,7 +35,7 @@ public class LadderTests {
     }
 
     private static BlockHitResult hit(GameTestHelper helper, BlockPos pos, Direction face) {
-        Vec3 onFace = Vec3.atCenterOf(helper.absolutePos(pos)).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        Vec3 onFace = Vec3.atCenterOf(helper.absolutePos(pos)).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
         return new BlockHitResult(onFace, face, helper.absolutePos(pos), false);
     }
 
@@ -63,7 +63,7 @@ public class LadderTests {
         helper.succeed();
     }
 
-    @CBGameTest
+    @CBGameTest(structure = "empty_tall")
     public void freestandingLaddersFaceThePlayerAndStackOnEachOther(GameTestHelper helper) {
         helper.setBlock(FLOOR, Blocks.STONE);
         place(helper, FLOOR, Direction.UP, Direction.EAST, false);
@@ -83,7 +83,7 @@ public class LadderTests {
         helper.succeed();
     }
 
-    @CBGameTest
+    @CBGameTest(structure = "empty_tall")
     public void laddersCopyTheStyleBelowUnlessSneaking(GameTestHelper helper) {
         for (int y = 1; y <= 3; ++y) {
             helper.setBlock(new BlockPos(1, y, 0), Blocks.STONE);

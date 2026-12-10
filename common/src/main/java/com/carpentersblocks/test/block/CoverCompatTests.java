@@ -54,7 +54,7 @@ public class CoverCompatTests {
     public void coverTagsLoadSoPacksCanExtendThem(GameTestHelper helper) {
         for (TagKey<Block> tag : List.of(AttributeItems.COVER_ALLOWLIST, AttributeItems.COVER_DENYLIST,
                 SlopedCoverFace.SLOPE_TOP_COVERS)) {
-            check(helper, BuiltInRegistries.BLOCK.getTag(tag).isPresent(), tag.location() + " loaded");
+            check(helper, BuiltInRegistries.BLOCK.get(tag).isPresent(), tag.location() + " loaded");
         }
         check(helper, Blocks.DIRT_PATH.defaultBlockState().is(SlopedCoverFace.SLOPE_TOP_COVERS),
                 "the shipped slope_top_covers entries are in");
@@ -66,11 +66,20 @@ public class CoverCompatTests {
         ItemStack lantern = new ItemStack(Items.LANTERN);
         ItemStack chest = new ItemStack(Items.CHEST);
         check(helper, cover(lantern, NONE, NONE) == null, "a lantern isn't a full block");
-        check(helper, cover(chest, NONE, NONE) == null, "a chest has a block entity");
+        check(helper, cover(chest, NONE, NONE) == null, "a chest has no model of its own to cover with");
         check(helper, Blocks.LANTERN.defaultBlockState().equals(cover(lantern, NONE, is(Blocks.LANTERN))),
                 "allow-listed lantern");
         check(helper, cover(chest, NONE, is(Blocks.CHEST)) != null, "allow-listed chest");
         check(helper, cover(chest, is(Blocks.CHEST), is(Blocks.CHEST)) == null, "the deny list wins");
+        helper.succeed();
+    }
+
+    @CBGameTest
+    public void fullBlocksWithABlockEntityCover(GameTestHelper helper) {
+        // Machines and storage from other mods are like these: full cubes drawn as models, with a block entity
+        check(helper, cover(new ItemStack(Items.FURNACE), NONE, NONE) != null, "a furnace covers");
+        check(helper, cover(new ItemStack(Items.BARREL), NONE, NONE) != null, "a barrel covers");
+        check(helper, cover(new ItemStack(Items.SHULKER_BOX), NONE, NONE) == null, "a shulker box has no model");
         helper.succeed();
     }
 

@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -80,16 +80,15 @@ public class ConfigScreen extends Screen {
         } else {
             EditBox box = new EditBox(font, 0, 0, WIDGET_WIDTH, 20, Component.translatable(key(option.key())));
             box.setValue(String.valueOf(values.get(option)));
-            box.setFilter(text -> text.matches(option.type() == Option.Type.INTEGER ? "\\d*" : "\\d*\\.?\\d*"));
             box.setResponder(text -> {
                 try {
                     Number number = option.type() == Option.Type.INTEGER ? Long.parseLong(text)
                             : Double.parseDouble(text);
                     values.put(option, option.clamp(number));
                     box.setTextColor(number.doubleValue() < option.min() || number.doubleValue() > option.max()
-                            ? 0xFF5555 : 0xE0E0E0);
+                            ? 0xFFFF5555 : 0xFFE0E0E0);
                 } catch (NumberFormatException e) {
-                    box.setTextColor(0xFF5555);
+                    box.setTextColor(0xFFFF5555);
                 }
             });
             widget = box;
@@ -99,10 +98,10 @@ public class ConfigScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
-        graphics.drawCenteredString(font, Component.translatable(key("restart")), width / 2, 20, 0xA0A0A0);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
+        graphics.centeredText(font, Component.translatable(key("restart")), width / 2, 20, 0xFFA0A0A0);
     }
 
     @Override
@@ -138,9 +137,10 @@ public class ConfigScreen extends Screen {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX,
-                int mouseY, boolean hovering, float partialTick) {
-            graphics.drawCenteredString(font, text, left + width / 2, top + (height - font.lineHeight) / 2, 0xFFFFFF);
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered,
+                float partialTick) {
+            graphics.centeredText(font, text, getContentX() + getContentWidth() / 2,
+                    getContentYMiddle() - font.lineHeight / 2, 0xFFFFFFFF);
         }
 
         @Override
@@ -165,11 +165,11 @@ public class ConfigScreen extends Screen {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX,
-                int mouseY, boolean hovering, float partialTick) {
-            graphics.drawString(font, name, left, top + (height - font.lineHeight) / 2, 0xFFFFFF);
-            widget.setPosition(left + width - WIDGET_WIDTH, top);
-            widget.render(graphics, mouseX, mouseY, partialTick);
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered,
+                float partialTick) {
+            graphics.text(font, name, getContentX(), getContentYMiddle() - font.lineHeight / 2, 0xFFFFFFFF);
+            widget.setPosition(getContentX() + getContentWidth() - WIDGET_WIDTH, getContentY());
+            widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
         }
 
         @Override
