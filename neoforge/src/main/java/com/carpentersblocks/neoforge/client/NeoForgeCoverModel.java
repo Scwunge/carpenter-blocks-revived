@@ -1,145 +1,71 @@
 package com.carpentersblocks.neoforge.client;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.client.model.DelegateBlockStateModel;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.carpentersblocks.block.coverable.CoverData;
-import com.carpentersblocks.block.coverable.CoverableBlockEntity;
-import com.carpentersblocks.block.slope.RailSlopes;
-import com.carpentersblocks.block.slope.Slope;
-import com.carpentersblocks.client.CoverQuads;
-import com.carpentersblocks.client.frame.FrameBuilder;
-import com.carpentersblocks.client.frame.FrameMesh;
-import com.carpentersblocks.client.frame.FrameModels;
-import com.carpentersblocks.client.frame.RailSlopeFill;
+import com.carpentersblocks.client.CoverModel;
 
-/** NeoForge model that draws the frame re-textured with its covers. */
-public class NeoForgeCoverModel extends BakedModelWrapper<BakedModel> {
+/**
+ * NeoForge model that draws the frame re-textured with its covers. A block draws in one chunk layer unless its model
+ * parts say otherwise, so the quads go out as one part per layer.
+ */
+public class NeoForgeCoverModel extends DelegateBlockStateModel {
 
-    private static final ModelProperty<CoverData> COVERS = new ModelProperty<>();
-    private static final ModelProperty<Object> FRAME_KEY = new ModelProperty<>();
-    private static final ModelProperty<Slope> RAIL_FILL = new ModelProperty<>();
+    private final CoverModel cover;
 
-    private final FrameModels.Cache frames = new FrameModels.Cache();
-    private final RailSlopeFill railFill = new RailSlopeFill();
-
-    public NeoForgeCoverModel(BakedModel frame) {
+    public NeoForgeCoverModel(BlockStateModel frame) {
         super(frame);
+        this.cover = new CoverModel(frame);
     }
 
     @Override
-    public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
-        ModelData.Builder data = modelData.derive();
-        FrameBuilder builder = FrameModels.builder(state.getBlock());
-        BlockPos coverPos = builder == null ? pos : builder.coverSource(level, pos, state);
-        if (level.getBlockEntity(coverPos) instanceof CoverableBlockEntity blockEntity) {
-            data.with(COVERS, blockEntity.getCoverData());
+    public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random,
+            List<BlockModelPart> parts) {
+        for (CoverModel.Layer layer : cover.part(level, pos, state, random).byLayer()) {
+            parts.add(new LayerPart(layer, delegate.particleIcon()));
         }
-        if (builder != null) {
-            data.with(FRAME_KEY, builder.renderKey(level, pos, state));
-        }
-        data.with(RAIL_FILL, RailSlopes.slopeAbove(level, pos, state));
-        return data.build();
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random,
-            ModelData data, @Nullable RenderType renderType) {
-        if (state == null) {
-            return super.getQuads(null, side, random, data, renderType);
-        }
-        FrameBuilder builder = FrameModels.builder(state.getBlock());
-        List<CoverQuads.Part> parts = builder == null
-                ? CoverQuads.build(originalModel, state, side, data.get(COVERS), random, NeoForgeCoverModel::layerOf)
-                : CoverQuads.build(frames.mesh(builder, state, data.get(FRAME_KEY)).quads(side), side,
-                        data.get(COVERS), random, NeoForgeCoverModel::layerOf);
-        Slope fill = data.get(RAIL_FILL);
-        if (side == null && fill != null) {
-            parts = new ArrayList<>(parts);
-            parts.addAll(CoverQuads.build(railFill.mesh(fill).quads(null), null, data.get(COVERS), random,
-                    NeoForgeCoverModel::layerOf));
-        }
-        List<BakedQuad> quads = new ArrayList<>();
-        for (CoverQuads.Part part : parts) {
-            if (renderType == null || part.layer() == renderType) {
-                BakedQuad quad = part.quad();
-                // Glowing quads keep their baked full-bright light; ambient occlusion would darken them
-                quads.add(part.emissive() ? new BakedQuad(quad.getVertices(), quad.getTintIndex(), quad.getDirection(),
-                        quad.getSprite(), false, false) : quad);
-            }
-        }
-        return quads;
+    public TextureAtlasSprite particleIcon(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+        return cover.particleIcon(level, pos, state);
     }
 
-    @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
-        CoverData covers = data.get(COVERS);
-        Set<RenderType> layers = new HashSet<>();
-        // Fixed quads (blankets, handles, inlays, flames, potted plants) keep the frame's layer under any cover
-        FrameBuilder builder = FrameModels.builder(state.getBlock());
-        if (builder != null) {
-            FrameMesh mesh = frames.mesh(builder, state, data.get(FRAME_KEY));
-            if (mesh.hasFixed()) {
-                layers.add(CoverQuads.FRAME_LAYER);
-            }
-            if (mesh.hasTranslucent()) {
-                layers.add(CoverQuads.PANE_LAYER);
-            }
-        }
-        for (Direction face : Direction.values()) {
-            if (covers == null) {
-                layers.add(CoverQuads.FRAME_LAYER);
-                continue;
-            }
-            int slot = covers.slotFor(face);
-            BlockState cover = covers.cover(slot);
-            layers.add(cover == null ? CoverQuads.FRAME_LAYER : layerOf(cover));
-            if (covers.overlay(slot) != null) {
-                layers.add(CoverQuads.OVERLAY_LAYER);
-            }
-            if (cover != null && covers.design(slot) != null) {
-                layers.add(CoverQuads.DESIGN_LAYER);
-            }
-        }
-        return ChunkRenderTypeSet.of(layers);
-    }
+    /** The quads of one block that draw in one layer, drawn with ambient occlusion as vanilla blocks are. */
+    private record LayerPart(CoverModel.Layer layer, TextureAtlasSprite particle) implements BlockModelPart {
 
-    @Override
-    public TextureAtlasSprite getParticleIcon(ModelData data) {
-        CoverData covers = data.get(COVERS);
-        BlockState base = covers == null ? null : covers.cover(CoverData.BASE);
-        if (base != null) {
-            return Minecraft.getInstance().getBlockRenderer().getBlockModel(base).getParticleIcon(ModelData.EMPTY);
+        @Override
+        public List<BakedQuad> getQuads(@Nullable Direction direction) {
+            return layer.quads(direction);
         }
-        return super.getParticleIcon(data);
-    }
 
-    /** First chunk layer the cover's own model renders in. */
-    private static RenderType layerOf(BlockState cover) {
-        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(cover);
-        ChunkRenderTypeSet types = model.getRenderTypes(cover, RandomSource.create(42L), ModelData.EMPTY);
-        for (RenderType type : types) {
-            return type;
+        @Override
+        public boolean useAmbientOcclusion() {
+            return true;
         }
-        return RenderType.solid();
+
+        @Override
+        public TextureAtlasSprite particleIcon() {
+            return particle;
+        }
+
+        @Override
+        public ChunkSectionLayer getRenderType(BlockState state) {
+            return layer.layer();
+        }
     }
 }

@@ -6,12 +6,8 @@
     "Y"
   ],
   "key": {
-    "X": {
-      "tag": "minecraft:coals"
-    },
-    "Y": {
-      "item": "carpentersblocks:carpenters_block"
-    }
+    "X": "#minecraft:coals",
+    "Y": "carpentersblocks:carpenters_block"
   },
   "result": {
     "id": "carpentersblocks:carpenters_torch",

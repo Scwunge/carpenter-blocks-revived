@@ -15,6 +15,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TorchBlock;
@@ -85,6 +86,15 @@ public class CarpentersTorchBlock extends SidedBlock {
         return facing != Direction.DOWN;
     }
 
+    /** Standing, as a vanilla torch: the middle of the top is enough, so fences and walls hold one. */
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        if (state.getValue(FACING) == Direction.UP) {
+            return canSupportCenter(level, pos.below(), Direction.UP);
+        }
+        return super.canSurvive(state, level, pos);
+    }
+
     // Relighting
 
     /** Using a torch on an unlit or smoldering one lights it, as the original. Any torch block counts. */
@@ -94,7 +104,7 @@ public class CarpentersTorchBlock extends SidedBlock {
         ItemStack held = player.getItemInHand(hand);
         if (state.getValue(FLAME) != TorchFlame.LIT && held.getItem() instanceof BlockItem item
                 && (item.getBlock() instanceof TorchBlock || item.getBlock() instanceof CarpentersTorchBlock)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(FLAME, TorchFlame.LIT), Block.UPDATE_ALL);
             }
             result.setAltered();
@@ -126,7 +136,7 @@ public class CarpentersTorchBlock extends SidedBlock {
             Vector3f head = TorchGeometry.head(state.getValue(TYPE), state.getValue(FACING));
             level.playSound(null, pos.getX() + head.x, pos.getY() + head.y, pos.getZ() + head.z,
                     SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F,
-                    2.6F + (level.random.nextFloat() - level.random.nextFloat()) * 0.8F);
+                    2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
         }
         level.setBlock(pos, state.setValue(FLAME, flame), Block.UPDATE_ALL);
     }
@@ -159,7 +169,7 @@ public class CarpentersTorchBlock extends SidedBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(TYPE, state.getValue(TYPE).previous()), Block.UPDATE_ALL);
         }
         return true;

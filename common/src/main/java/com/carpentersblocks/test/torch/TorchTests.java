@@ -19,6 +19,7 @@ import com.carpentersblocks.block.sided.SidedBlock;
 import com.carpentersblocks.block.torch.CarpentersTorchBlock;
 import com.carpentersblocks.block.torch.TorchFlame;
 import com.carpentersblocks.block.torch.TorchType;
+import com.carpentersblocks.registry.BarrierContent;
 import com.carpentersblocks.registry.ModContent;
 import com.carpentersblocks.registry.TorchContent;
 import com.carpentersblocks.test.CBGameTest;
@@ -36,7 +37,7 @@ public class TorchTests {
     }
 
     private static BlockHitResult hit(GameTestHelper helper, BlockPos pos, Direction face) {
-        Vec3 onFace = Vec3.atCenterOf(helper.absolutePos(pos)).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        Vec3 onFace = Vec3.atCenterOf(helper.absolutePos(pos)).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
         return new BlockHitResult(onFace, face, helper.absolutePos(pos), false);
     }
 
@@ -67,6 +68,21 @@ public class TorchTests {
         check(helper, helper.getBlockState(ceiling.below()).isAir(), "no torch under a ceiling");
         helper.setBlock(wall, Blocks.AIR);
         check(helper, helper.getBlockState(wall.east()).isAir(), "wall torch falls with its wall");
+        helper.succeed();
+    }
+
+    /** As vanilla torches: a fence post or wall top holds a standing torch, though its top is not a full face. */
+    @CBGameTest
+    public void torchesStandOnFencesAndWalls(GameTestHelper helper) {
+        BlockState[] posts = { Blocks.OAK_FENCE.defaultBlockState(), Blocks.COBBLESTONE_WALL.defaultBlockState(),
+                BarrierContent.CARPENTERS_BARRIER.defaultBlockState() };
+        for (int i = 0; i < posts.length; ++i) {
+            BlockPos post = new BlockPos(i, 1, 1);
+            helper.setBlock(post, posts[i]);
+            place(helper, post, Direction.UP);
+            check(helper, helper.getBlockState(post.above()).is(TorchContent.CARPENTERS_TORCH),
+                    "torch on " + posts[i].getBlock());
+        }
         helper.succeed();
     }
 

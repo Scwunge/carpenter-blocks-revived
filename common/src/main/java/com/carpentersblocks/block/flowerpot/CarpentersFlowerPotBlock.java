@@ -1,5 +1,8 @@
 package com.carpentersblocks.block.flowerpot;
 
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import java.util.function.BiPredicate;
 
 import com.mojang.serialization.MapCodec;
@@ -111,21 +114,21 @@ public class CarpentersFlowerPotBlock extends CoverableBlock {
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+            Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (direction == Direction.DOWN && !state.canSurvive(level, pos)) {
             return Blocks.AIR.defaultBlockState();
         }
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     /** A tall plant comes out when something solid is put on top of it, as the original. */
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-            BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+            @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
         FlowerPotBlockEntity pot = pot(level, pos);
-        if (level.isClientSide || pot == null || !pot.hasPlant()) {
+        if (level.isClientSide() || pot == null || !pot.hasPlant()) {
             return;
         }
         BlockState plant = PotPlants.plantState(pot.getPlant());
@@ -172,7 +175,7 @@ public class CarpentersFlowerPotBlock extends CoverableBlock {
     @Override
     protected boolean onHammerRightClick(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, Direction face) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             setDesign(level, pos, be, player.isSecondaryUseActive() ? "" : DesignList.FLOWER_POT.next(be.getDesign()));
         }
         return true;
@@ -201,7 +204,7 @@ public class CarpentersFlowerPotBlock extends CoverableBlock {
                 || !Permissions.hasElevatedPermission(be, player, false)) {
             return;
         }
-        boolean server = !level.isClientSide;
+        boolean server = !level.isClientSide();
 
         if (stack.is(PotPlants.FERTILIZERS)) {
             // Only the client can tell whether the plant takes a tint, so it asks the server to fertilize
@@ -292,12 +295,13 @@ public class CarpentersFlowerPotBlock extends CoverableBlock {
     // Behavior borrowed from the plant and soil
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+            InsideBlockEffectApplier effects, boolean precise) {
         FlowerPotBlockEntity pot = pot(level, pos);
         BlockState plant = pot == null ? null : PotPlants.plantState(pot.getPlant());
         if (plant != null) {
             try {
-                plant.entityInside(level, pos, entity);
+                plant.entityInside(level, pos, entity, effects, precise);
             } catch (RuntimeException ignored) {
                 // The plant expected its own block in the world
             }

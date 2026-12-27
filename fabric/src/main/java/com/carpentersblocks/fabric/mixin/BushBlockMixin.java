@@ -3,9 +3,9 @@ package com.carpentersblocks.fabric.mixin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.BushBlock;
-import net.minecraft.world.level.block.DeadBushBlock;
+import net.minecraft.world.level.block.DryVegetationBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,9 +17,9 @@ import com.carpentersblocks.fabric.PlantSupport;
 
 /**
  * Flowers, saplings, dead bushes and nether wart grow on coverable blocks with the right soil cover. NeoForge asks
- * the block through canSustainPlant instead. Dead bush and nether wart replace mayPlaceOn without calling it.
+ * the block through canSustainPlant instead. Dry plants and nether wart replace mayPlaceOn without calling it.
  */
-@Mixin({ BushBlock.class, DeadBushBlock.class, NetherWartBlock.class })
+@Mixin({ VegetationBlock.class, DryVegetationBlock.class, NetherWartBlock.class })
 abstract class BushBlockMixin {
 
     @Inject(method = "mayPlaceOn", at = @At("HEAD"), cancellable = true)

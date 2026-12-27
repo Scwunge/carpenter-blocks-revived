@@ -27,11 +27,11 @@ public final class Permissions {
 
     /** As above, for anything else with an owner (such as tiles); {@code null} belongs to everyone. */
     public static boolean hasElevatedPermission(@Nullable UUID owner, Player player, boolean enforceOwnership) {
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = player.level().getServer();
         if (server == null || server.isSingleplayer()) {
             return true;
         }
-        if (server.getPlayerList().isOp(player.getGameProfile())) {
+        if (server.getPlayerList().isOp(player.nameAndId())) {
             return true;
         }
         if (!enforceOwnership && !CBConfig.enableOwnership) {

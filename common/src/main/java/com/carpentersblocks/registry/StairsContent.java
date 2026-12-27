@@ -2,7 +2,7 @@ package com.carpentersblocks.registry;
 
 import java.util.function.BiConsumer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 import com.carpentersblocks.block.coverable.CoverableBlock;
@@ -16,10 +16,10 @@ public final class StairsContent {
 
     private StairsContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableStairs) {
             CARPENTERS_STAIRS = ModContent.block(registrar, "carpenters_stairs",
-                    new CarpentersStairsBlock(CoverableBlock.baseProperties()), true);
+                    CarpentersStairsBlock::new, CoverableBlock.baseProperties(), true);
         }
     }
 }

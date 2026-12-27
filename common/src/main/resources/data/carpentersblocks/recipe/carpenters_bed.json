@@ -6,12 +6,8 @@
     "YYY"
   ],
   "key": {
-    "X": {
-      "tag": "minecraft:wool"
-    },
-    "Y": {
-      "item": "carpentersblocks:carpenters_block"
-    }
+    "X": "#minecraft:wool",
+    "Y": "carpentersblocks:carpenters_block"
   },
   "result": {
     "id": "carpentersblocks:carpenters_bed",

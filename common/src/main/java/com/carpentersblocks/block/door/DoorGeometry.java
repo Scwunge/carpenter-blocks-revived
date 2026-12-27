@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.carpentersblocks.CarpentersBlocks;
 import com.carpentersblocks.block.barrier.Box;
@@ -18,16 +18,16 @@ public final class DoorGeometry {
     /** The 3-pixel slab of a door against the south face. */
     private static final Box SLAB = new Box(0, 0, 13, 16, 16, 16);
 
-    private static final ResourceLocation GLASS_TOP = texture("door_glass_top");
-    private static final ResourceLocation GLASS_TALL_TOP = texture("door_glass_tall_top");
-    private static final ResourceLocation GLASS_TALL_BOTTOM = texture("door_glass_tall_bottom");
-    private static final ResourceLocation SCREEN_TALL = texture("door_screen_tall");
-    private static final ResourceLocation FRENCH_TOP = texture("door_french_glass_top");
-    private static final ResourceLocation FRENCH_BOTTOM = texture("door_french_glass_bottom");
+    private static final Identifier GLASS_TOP = texture("door_glass_top");
+    private static final Identifier GLASS_TALL_TOP = texture("door_glass_tall_top");
+    private static final Identifier GLASS_TALL_BOTTOM = texture("door_glass_tall_bottom");
+    private static final Identifier SCREEN_TALL = texture("door_screen_tall");
+    private static final Identifier FRENCH_TOP = texture("door_french_glass_top");
+    private static final Identifier FRENCH_BOTTOM = texture("door_french_glass_bottom");
 
     private DoorGeometry() {}
 
-    private static ResourceLocation texture(String name) {
+    private static Identifier texture(String name) {
         return CarpentersBlocks.id("block/door/" + name);
     }
 
@@ -46,7 +46,7 @@ public final class DoorGeometry {
 
     public static DoorParts parts(DoorType type, boolean bottom, boolean open, boolean hingeLeft, Direction side) {
         List<Box> frame = new ArrayList<>();
-        ResourceLocation pane = null;
+        Identifier pane = null;
         if (type != DoorType.HIDDEN) {
             frame.add(new Box(0, 0, 13, 3, 16, 16));
             frame.add(new Box(13, 0, 13, 16, 16, 16));

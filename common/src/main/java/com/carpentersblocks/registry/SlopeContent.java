@@ -3,7 +3,7 @@ package com.carpentersblocks.registry;
 import java.util.function.BiConsumer;
 
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
@@ -23,7 +23,7 @@ public final class SlopeContent {
 
     private SlopeContent() {}
 
-    public static void registerDataComponents(BiConsumer<ResourceLocation, DataComponentType<?>> registrar) {
+    public static void registerDataComponents(BiConsumer<Identifier, DataComponentType<?>> registrar) {
         SLOPE_KIND = DataComponentType.<SlopeKind>builder()
                 .persistent(SlopeKind.CODEC)
                 .networkSynchronized(SlopeKind.STREAM_CODEC)
@@ -31,17 +31,17 @@ public final class SlopeContent {
         registrar.accept(CarpentersBlocks.id("slope_kind"), SLOPE_KIND);
     }
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableSlope) {
             CARPENTERS_SLOPE = ModContent.block(registrar, "carpenters_slope",
-                    new CarpentersSlopeBlock(CoverableBlock.baseProperties()), false);
+                    CarpentersSlopeBlock::new, CoverableBlock.baseProperties(), false);
         }
     }
 
-    public static void registerItems(BiConsumer<ResourceLocation, Item> registrar) {
+    public static void registerItems(BiConsumer<Identifier, Item> registrar) {
         if (CARPENTERS_SLOPE != null) {
             CARPENTERS_SLOPE_ITEM = ModContent.item(registrar, "carpenters_slope",
-                    new SlopeItem(CARPENTERS_SLOPE, new Item.Properties()));
+                    properties -> new SlopeItem(CARPENTERS_SLOPE, properties), new Item.Properties().useBlockDescriptionPrefix());
             ModContent.tabVariants(CARPENTERS_SLOPE_ITEM, () -> SlopeItem.allKinds(CARPENTERS_SLOPE));
         }
     }

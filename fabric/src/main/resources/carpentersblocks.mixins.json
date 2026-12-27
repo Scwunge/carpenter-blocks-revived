@@ -14,10 +14,10 @@
     "TallPlantMixin"
   ],
   "client": [
-    "client.LevelRendererMixin",
+    "client.ItemModelsAccessor",
+    "client.LevelEventHandlerMixin",
     "client.MouseHandlerMixin",
-    "client.MultiPlayerGameModeMixin",
-    "client.TerrainParticleMixin"
+    "client.MultiPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,5 +1,6 @@
 package com.carpentersblocks.neoforge;
 
+import java.util.Set;
 import java.util.function.BiFunction;
 
 import net.minecraft.core.BlockPos;
@@ -18,10 +19,10 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
-import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
 
 import com.carpentersblocks.network.EnrichPlantPayload;
 import com.carpentersblocks.network.SlopeSelectPayload;
@@ -87,8 +88,8 @@ public class CarpentersBlocksNeoForge {
     /** Pipes and other mods' machines reach the safe's slots as hoppers do, through every side but the front. */
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         if (SafeContent.SAFE_BLOCK_ENTITY != null) {
-            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SafeContent.SAFE_BLOCK_ENTITY,
-                    (safe, side) -> side == null ? new InvWrapper(safe) : new SidedInvWrapper(safe, side));
+            event.registerBlockEntity(Capabilities.Item.BLOCK, SafeContent.SAFE_BLOCK_ENTITY,
+                    (safe, side) -> side == null ? VanillaContainerWrapper.of(safe) : new WorldlyContainerWrapper(safe, side));
         }
     }
 
@@ -104,7 +105,7 @@ public class CarpentersBlocksNeoForge {
                     @Override
                     public <T extends BlockEntity> BlockEntityType<T> create(
                             BiFunction<BlockPos, BlockState, T> factory, Block... blocks) {
-                        return BlockEntityType.Builder.of(factory::apply, blocks).build(null);
+                        return new BlockEntityType<>(factory::apply, Set.of(blocks));
                     }
                 }));
         event.register(Registries.CREATIVE_MODE_TAB,

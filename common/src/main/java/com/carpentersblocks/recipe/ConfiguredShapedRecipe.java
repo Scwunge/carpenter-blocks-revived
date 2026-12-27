@@ -30,7 +30,7 @@ public class ConfiguredShapedRecipe extends ShapedRecipe {
             Option::key);
 
     public static final MapCodec<ConfiguredShapedRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Codec.STRING.optionalFieldOf("group", "").forGetter(ShapedRecipe::getGroup),
+            Codec.STRING.optionalFieldOf("group", "").forGetter(ShapedRecipe::group),
             CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC)
                     .forGetter(ShapedRecipe::category),
             ShapedRecipePattern.MAP_CODEC.forGetter(recipe -> recipe.pattern),
@@ -70,7 +70,7 @@ public class ConfiguredShapedRecipe extends ShapedRecipe {
 
     /** Vanilla's, so the recipe goes to clients as a plain shaped recipe. */
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<ShapedRecipe> getSerializer() {
         return RecipeSerializer.SHAPED_RECIPE;
     }
 

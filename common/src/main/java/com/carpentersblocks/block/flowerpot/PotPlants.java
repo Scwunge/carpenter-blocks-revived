@@ -7,7 +7,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.EntityBlock;
@@ -72,7 +72,7 @@ public final class PotPlants {
         if (block instanceof EntityBlock) {
             return false;
         }
-        return block instanceof BushBlock || block instanceof CactusBlock || block instanceof SugarCaneBlock
+        return block instanceof VegetationBlock || block instanceof CactusBlock || block instanceof SugarCaneBlock
                 || block.defaultBlockState().is(PLANTS) || block.defaultBlockState().is(BlockTags.LEAVES);
     }
 

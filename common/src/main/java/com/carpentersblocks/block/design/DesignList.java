@@ -2,7 +2,7 @@ package com.carpentersblocks.block.design;
 
 import java.util.List;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.carpentersblocks.CarpentersBlocks;
 
@@ -46,7 +46,7 @@ public record DesignList(String folder, List<String> names) {
         return names.get(idx < 0 ? names.size() - 1 : idx);
     }
 
-    public ResourceLocation texture(String design) {
+    public Identifier texture(String design) {
         return CarpentersBlocks.id("block/designs/" + folder + "/" + design);
     }
 }

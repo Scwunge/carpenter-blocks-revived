@@ -3,8 +3,8 @@ gamemode creative @s
 clear @s
 time set noon
 weather clear
-gamerule doDaylightCycle false
-gamerule doWeatherCycle false
+gamerule advance_time false
+gamerule advance_weather false
 tp @s ~ 160 ~ 0 10
 execute at @s run fill ~-10 ~-1 ~-2 ~10 ~-1 ~16 minecraft:smooth_stone
 execute at @s run fill ~-10 ~ ~-2 ~10 ~5 ~16 minecraft:air

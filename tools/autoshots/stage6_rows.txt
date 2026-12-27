@@ -1,0 +1,179 @@
+# Stage 6 rows: every scene row of the cbtest world, from the north and from the south, west and east halves
+# Same script on the port and on the 1.21.1 reference; shots are s6_<row>_<n|s>_<w|e>
+cmd tp @s 1000.5 160 1000.5 0 10
+wait 100
+cmd function cbtest:setup
+wait 40
+cmd kill @e[type=marker,tag=cbo]
+cmd execute at @s run summon marker ~ ~ ~ {Tags:["cbo"]}
+cmd gamemode spectator @s
+wait 100
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~-17.5 0 30
+wait 40
+shot s6_collapsible_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~-17.5 0 30
+wait 40
+shot s6_collapsible_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~-6.5 180 30
+wait 40
+shot s6_collapsible_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~-6.5 180 30
+wait 40
+shot s6_collapsible_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~-15.5 0 30
+wait 40
+shot s6_collapsible_hang_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~-15.5 0 30
+wait 40
+shot s6_collapsible_hang_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~-4.5 180 30
+wait 40
+shot s6_collapsible_hang_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~-4.5 180 30
+wait 40
+shot s6_collapsible_hang_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~-10.5 0 30
+wait 40
+shot s6_beds_pots_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~-10.5 0 30
+wait 40
+shot s6_beds_pots_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~0.5 180 30
+wait 40
+shot s6_beds_pots_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~0.5 180 30
+wait 40
+shot s6_beds_pots_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~-13.5 0 30
+wait 40
+shot s6_tiles_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~-13.5 0 30
+wait 40
+shot s6_tiles_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~-2.5 180 30
+wait 40
+shot s6_tiles_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~-2.5 180 30
+wait 40
+shot s6_tiles_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~-6.5 0 30
+wait 40
+shot s6_torch_ladder_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~-6.5 0 30
+wait 40
+shot s6_torch_ladder_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~4.5 180 30
+wait 40
+shot s6_torch_ladder_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~4.5 180 30
+wait 40
+shot s6_torch_ladder_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~-4.0 0 30
+wait 40
+shot s6_stairs_barrier_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~-4.0 0 30
+wait 40
+shot s6_stairs_barrier_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~7.0 180 30
+wait 40
+shot s6_stairs_barrier_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~7.0 180 30
+wait 40
+shot s6_stairs_barrier_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~0.5 0 30
+wait 40
+shot s6_covers_a_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~0.5 0 30
+wait 40
+shot s6_covers_a_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~11.5 180 30
+wait 40
+shot s6_covers_a_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~11.5 180 30
+wait 40
+shot s6_covers_a_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~3.0 0 30
+wait 40
+shot s6_covers_b_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~3.0 0 30
+wait 40
+shot s6_covers_b_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~14.0 180 30
+wait 40
+shot s6_covers_b_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~14.0 180 30
+wait 40
+shot s6_covers_b_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~6.0 0 30
+wait 40
+shot s6_redstone_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~6.0 0 30
+wait 40
+shot s6_redstone_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~17.0 180 30
+wait 40
+shot s6_redstone_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~17.0 180 30
+wait 40
+shot s6_redstone_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~9.5 0 30
+wait 40
+shot s6_slopes_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~9.5 0 30
+wait 40
+shot s6_slopes_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~20.5 180 30
+wait 40
+shot s6_slopes_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~20.5 180 30
+wait 40
+shot s6_slopes_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~13.5 0 30
+wait 40
+shot s6_doors_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~13.5 0 30
+wait 40
+shot s6_doors_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~24.5 180 30
+wait 40
+shot s6_doors_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~24.5 180 30
+wait 40
+shot s6_doors_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~15.5 0 30
+wait 40
+shot s6_garage_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~15.5 0 30
+wait 40
+shot s6_garage_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~26.5 180 30
+wait 40
+shot s6_garage_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~26.5 180 30
+wait 40
+shot s6_garage_s_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~18.5 0 30
+wait 40
+shot s6_safes_n_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~18.5 0 30
+wait 40
+shot s6_safes_n_e
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~-5 ~3 ~29.5 180 30
+wait 40
+shot s6_safes_s_w
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~5 ~3 ~29.5 180 30
+wait 40
+shot s6_safes_s_e
+cmd time set midnight
+wait 40
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~0 ~3 ~0 0 30
+wait 40
+shot s6_night_mid_n
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~0 ~3 ~14 0 30
+wait 40
+shot s6_night_slopes_n
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~0 ~3 ~14 0 30
+cmd time set noon
+cmd gamemode creative @s
+cmd kill @e[type=marker,tag=cbo]
+wait 20

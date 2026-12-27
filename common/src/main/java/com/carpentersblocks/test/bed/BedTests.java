@@ -37,7 +37,7 @@ public class BedTests {
     }
 
     private static BlockHitResult hit(GameTestHelper helper, BlockPos pos, Direction face) {
-        Vec3 onFace = Vec3.atCenterOf(helper.absolutePos(pos)).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        Vec3 onFace = Vec3.atCenterOf(helper.absolutePos(pos)).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
         return new BlockHitResult(onFace, face, helper.absolutePos(pos), false);
     }
 

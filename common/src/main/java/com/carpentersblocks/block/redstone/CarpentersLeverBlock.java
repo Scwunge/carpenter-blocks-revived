@@ -1,5 +1,6 @@
 package com.carpentersblocks.block.redstone;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 
 import net.minecraft.core.Direction;
@@ -92,7 +93,7 @@ public class CarpentersLeverBlock extends SidedRedstoneBlock {
     @Override
     protected void postOnBlockActivated(BlockState state, Level level, BlockPos pos, CoverableBlockEntity be,
             Player player, InteractionHand hand, BlockHitResult hit, ActionResult result) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             boolean on = !state.getValue(POWERED);
             setPowerState(level, pos, state.setValue(POWERED, on));
             click(level, pos, player, SoundEvents.LEVER_CLICK, on);
@@ -102,9 +103,9 @@ public class CarpentersLeverBlock extends SidedRedstoneBlock {
 
     /** A wind charge flips the lever, as vanilla's. */
     @Override
-    protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion,
+    protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion,
             BiConsumer<ItemStack, BlockPos> drops) {
-        if (!level.isClientSide && explosion.canTriggerBlocks()) {
+        if (!level.isClientSide() && explosion.canTriggerBlocks()) {
             boolean on = !state.getValue(POWERED);
             setPowerState(level, pos, state.setValue(POWERED, on));
             click(level, pos, null, SoundEvents.LEVER_CLICK, on);

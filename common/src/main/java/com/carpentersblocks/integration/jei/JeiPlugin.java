@@ -4,13 +4,12 @@ import mezz.jei.api.IModPlugin;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.registration.ISubtypeRegistration;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.carpentersblocks.CarpentersBlocks;
-import com.carpentersblocks.block.slope.SlopeKind;
 import com.carpentersblocks.registry.SlopeContent;
 
 /**
@@ -21,7 +20,7 @@ import com.carpentersblocks.registry.SlopeContent;
 public class JeiPlugin implements IModPlugin {
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return CarpentersBlocks.id("jei");
     }
 
@@ -39,12 +38,6 @@ public class JeiPlugin implements IModPlugin {
         @Nullable
         public Object getSubtypeData(ItemStack stack, UidContext context) {
             return stack.get(SlopeContent.SLOPE_KIND);
-        }
-
-        @Override
-        public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
-            SlopeKind kind = stack.get(SlopeContent.SLOPE_KIND);
-            return kind == null ? "" : kind.getSerializedName();
         }
     }
 }

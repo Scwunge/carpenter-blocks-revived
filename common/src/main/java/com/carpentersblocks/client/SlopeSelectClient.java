@@ -29,7 +29,7 @@ public final class SlopeSelectClient {
             return false;
         }
         if (delta != 0) {
-            sender.accept(new SlopeSelectPayload(player.getInventory().selected, delta > 0));
+            sender.accept(new SlopeSelectPayload(player.getInventory().getSelectedSlot(), delta > 0));
         }
         return true;
     }

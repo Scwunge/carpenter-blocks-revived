@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -43,7 +43,7 @@ public class CarpentersCollapsibleBlock extends CoverableBlock {
     public static final MapCodec<CarpentersCollapsibleBlock> CODEC = simpleCodec(CarpentersCollapsibleBlock::new);
 
     /** Up: rests on the floor and rises to the depths. Down: hangs from the ceiling. */
-    public static final DirectionProperty FACING = BlockStateProperties.VERTICAL_DIRECTION;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.VERTICAL_DIRECTION;
 
     /** How far placement looks for the ends of a slope, as the original's {@code MAX_HEIGHT}. */
     private static final int SCAN_DISTANCE = 16;
@@ -107,7 +107,7 @@ public class CarpentersCollapsibleBlock extends CoverableBlock {
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         CoverableBlockEntity be = blockEntity(level, pos);
-        if (level.isClientSide || be == null) {
+        if (level.isClientSide() || be == null) {
             return;
         }
         if (placer != null && placer.isShiftKeyDown()) {
@@ -242,7 +242,7 @@ public class CarpentersCollapsibleBlock extends CoverableBlock {
         if (hit == null) {
             return false;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             int quad = CollapsibleGeometry.quad(hit.x, hit.z);
             Depths depths = Depths.of(be.getBlockData());
             setDepths(be, depths.with(quad, depths.get(quad) + step));
@@ -309,7 +309,7 @@ public class CarpentersCollapsibleBlock extends CoverableBlock {
     protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
         Depths depths = depths(level, pos);
         BlockState cover = baseCover(level, pos);
-        if (depths == null || cover != null && !cover.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) {
+        if (depths == null || cover != null && !cover.isSolidRender()) {
             return Shapes.empty();
         }
         VoxelShape shape = Shapes.empty();
@@ -334,13 +334,13 @@ public class CarpentersCollapsibleBlock extends CoverableBlock {
      * Nothing culls against it: the block state doesn't know the depths, and vanilla caches face culling by state.
      */
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return Shapes.empty();
     }
 
     /** Light passes, as it can't depend on the depths either (the light engine reads it off the main thread). */
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return state.getFluidState().isEmpty();
     }
 

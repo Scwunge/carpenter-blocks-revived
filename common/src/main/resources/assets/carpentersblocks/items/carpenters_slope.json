@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "carpentersblocks:slope",
+    "model": "carpentersblocks:item/carpenters_slope"
+  }
+}

@@ -2,7 +2,7 @@ package com.carpentersblocks.registry;
 
 import java.util.function.BiConsumer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -20,14 +20,14 @@ public final class SafeContent {
 
     private SafeContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableSafe) {
             CARPENTERS_SAFE = ModContent.block(registrar, "carpenters_safe",
-                    new CarpentersSafeBlock(CoverableBlock.baseProperties().strength(2.5F)), true);
+                    CarpentersSafeBlock::new, CoverableBlock.baseProperties().strength(2.5F), true);
         }
     }
 
-    public static void registerBlockEntities(BiConsumer<ResourceLocation, BlockEntityType<?>> registrar,
+    public static void registerBlockEntities(BiConsumer<Identifier, BlockEntityType<?>> registrar,
             ModContent.BlockEntityTypeFactory factory) {
         if (CARPENTERS_SAFE != null) {
             SAFE_BLOCK_ENTITY = factory.create(SafeBlockEntity::new, CARPENTERS_SAFE);

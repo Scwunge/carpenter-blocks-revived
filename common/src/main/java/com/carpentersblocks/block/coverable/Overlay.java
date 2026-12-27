@@ -2,7 +2,7 @@ package com.carpentersblocks.block.coverable;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
@@ -64,7 +64,7 @@ public enum Overlay implements StringRepresentable {
      * block's top on the top face, a fringe on the sides, and nothing underneath.
      */
     @Nullable
-    public ResourceLocation texture(Direction face) {
+    public Identifier texture(Direction face) {
         return switch (this) {
             case GRASS -> face == Direction.UP ? mc("grass_block_top")
                     : face == Direction.DOWN ? null : mc("grass_block_side_overlay");
@@ -110,11 +110,11 @@ public enum Overlay implements StringRepresentable {
         return null;
     }
 
-    private static ResourceLocation mc(String name) {
-        return ResourceLocation.withDefaultNamespace("block/" + name);
+    private static Identifier mc(String name) {
+        return Identifier.withDefaultNamespace("block/" + name);
     }
 
-    private static ResourceLocation own(String name) {
+    private static Identifier own(String name) {
         return CarpentersBlocks.id("block/overlay/" + name);
     }
 }

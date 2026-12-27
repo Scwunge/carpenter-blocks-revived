@@ -35,7 +35,7 @@ public class CoverBehaviorTests {
 
     private static CoverableBlockEntity frame(GameTestHelper helper, BlockPos pos, BlockState base) {
         helper.setBlock(pos, ModContent.CARPENTERS_BLOCK);
-        CoverableBlockEntity entity = helper.getBlockEntity(pos);
+        CoverableBlockEntity entity = helper.getBlockEntity(pos, CoverableBlockEntity.class);
         if (base != null) {
             entity.setCover(CoverData.BASE, base);
         }
@@ -188,7 +188,7 @@ public class CoverBehaviorTests {
     }
 
     private static BlockState base(GameTestHelper helper, BlockPos rel) {
-        CoverableBlockEntity entity = helper.getBlockEntity(rel);
+        CoverableBlockEntity entity = helper.getBlockEntity(rel, CoverableBlockEntity.class);
         return entity.getCoverData().cover(CoverData.BASE);
     }
 
@@ -230,7 +230,7 @@ public class CoverBehaviorTests {
     public void commandsReplaceWithoutDrops(GameTestHelper helper) {
         CoverableBlockEntity entity = frame(helper, FLOOR, Blocks.STONE.defaultBlockState());
         entity.setDye(CoverData.BASE, DyeColor.RED, new ItemStack(Items.RED_DYE));
-        Clearable.tryClear(entity);
+        entity.clearContent();
         helper.setBlock(FLOOR, Blocks.AIR);
         helper.assertItemEntityCountIs(Items.STONE, ABOVE, 3.0, 0);
         helper.assertItemEntityCountIs(Items.RED_DYE, ABOVE, 3.0, 0);

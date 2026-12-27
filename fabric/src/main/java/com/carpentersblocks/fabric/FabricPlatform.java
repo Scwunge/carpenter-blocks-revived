@@ -12,8 +12,7 @@ import com.carpentersblocks.fabric.mixin.AxeItemAccessor;
 import com.carpentersblocks.platform.Platform;
 
 /**
- * Fabric lookups: fire values from Fabric's flammability registry (which falls back to vanilla's). Fabric's names
- * follow Yarn: its burn chance is vanilla's ignite odds and its spread chance is vanilla's burn odds.
+ * Fabric lookups: fire values from Fabric's flammability registry (which falls back to vanilla's).
  */
 public final class FabricPlatform implements Platform {
 

@@ -73,7 +73,7 @@ public class CarpentersStairsBlock extends CoverableBlock {
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return state.getValue(SOLID) ? state.getValue(SHAPE).shape() : Shapes.empty();
     }
 
@@ -83,7 +83,7 @@ public class CarpentersStairsBlock extends CoverableBlock {
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return !state.getValue(SOLID);
     }
 
@@ -109,7 +109,7 @@ public class CarpentersStairsBlock extends CoverableBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide || placer != null && placer.isShiftKeyDown()) {
+        if (level.isClientSide() || placer != null && placer.isShiftKeyDown()) {
             return;
         }
         Map<Direction, StairsShape> changes = StairsTransform.transformAdjacent(state.getValue(SHAPE),
@@ -142,7 +142,7 @@ public class CarpentersStairsBlock extends CoverableBlock {
     }
 
     private static boolean setShape(Level level, BlockPos pos, BlockState state, StairsShape shape) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(SHAPE, shape), Block.UPDATE_ALL);
         }
         return true;
@@ -165,7 +165,7 @@ public class CarpentersStairsBlock extends CoverableBlock {
         boolean solid = true;
         for (Direction face : Direction.values()) {
             BlockState cover = data.coverFor(face);
-            if (cover == null || !cover.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) {
+            if (cover == null || !cover.isSolidRender()) {
                 solid = false;
                 break;
             }

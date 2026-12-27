@@ -20,7 +20,7 @@ public class CarpentersBlockTests {
         helper.setBlock(POS, ModContent.CARPENTERS_BLOCK);
         helper.assertBlockProperty(POS, CarpentersBlockBlock.SOLID, false);
 
-        CoverableBlockEntity entity = helper.getBlockEntity(POS);
+        CoverableBlockEntity entity = helper.getBlockEntity(POS, CoverableBlockEntity.class);
         entity.setCover(CoverData.BASE, Blocks.STONE.defaultBlockState());
 
         helper.assertBlockProperty(POS, CarpentersBlockBlock.SOLID, true);

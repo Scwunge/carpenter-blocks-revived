@@ -42,7 +42,7 @@ public class DoorTests {
     /** A hit on {@code face} of the block at {@code pos}, {@code height} (0 to 1) up the block. */
     private static BlockHitResult hit(GameTestHelper helper, BlockPos pos, Direction face, double height) {
         Vec3 center = Vec3.atCenterOf(helper.absolutePos(pos));
-        Vec3 onFace = center.add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        Vec3 onFace = center.add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
         if (face.getAxis() != Direction.Axis.Y) {
             onFace = new Vec3(onFace.x, helper.absolutePos(pos).getY() + height, onFace.z);
         }

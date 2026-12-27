@@ -1,5 +1,8 @@
 package com.carpentersblocks.block.coverable;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.core.UUIDUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -204,6 +207,19 @@ public class CoverableBlockEntity extends BlockEntity implements Clearable {
         return drops;
     }
 
+    /**
+     * Drops the attributes when the block is removed, through the block's {@link CoverableBlock#removalDrops}. Those
+     * include a container's contents, so vanilla's container drop isn't called as well.
+     */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level != null && state.getBlock() instanceof CoverableBlock block) {
+            for (ItemStack drop : block.removalDrops(state, this)) {
+                Block.popResource(level, pos, drop);
+            }
+        }
+    }
+
     /** Every attribute item, dropped when the block is broken. */
     public List<ItemStack> getAttributeDrops() {
         List<ItemStack> drops = new ArrayList<>();
@@ -242,7 +258,7 @@ public class CoverableBlockEntity extends BlockEntity implements Clearable {
 
     /** Lets the block bring its state (light, solidity) in line with the attributes. Server side only. */
     public void refreshBlockState() {
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return;
         }
         BlockState state = getBlockState();
@@ -256,7 +272,7 @@ public class CoverableBlockEntity extends BlockEntity implements Clearable {
 
     private void onDataChanged(boolean coversChanged) {
         setChanged();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             refreshBlockState();
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
@@ -270,96 +286,95 @@ public class CoverableBlockEntity extends BlockEntity implements Clearable {
     // Saving and syncing
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        ListTag slots = new ListTag();
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        // The layout matches the 1.21.1 port's NBT, so its worlds load
+        ValueOutput.ValueOutputList slots = output.childrenList(TAG_COVERS);
         for (int slot = 0; slot < CoverData.SLOTS; ++slot) {
-            CompoundTag entry = new CompoundTag();
             BlockState cover = data.cover(slot);
-            if (cover != null) {
-                entry.put(TAG_STATE, NbtUtils.writeBlockState(cover));
+            if (cover == null && data.dye(slot) == null && data.overlay(slot) == null && data.design(slot) == null) {
+                continue;
             }
+            ValueOutput entry = slots.addChild();
+            entry.storeNullable(TAG_STATE, BlockState.CODEC, cover);
             if (data.dye(slot) != null) {
                 entry.putString(TAG_DYE, data.dye(slot).getName());
-                if (!dyeItems[slot].isEmpty()) {
-                    entry.put(TAG_DYE_ITEM, dyeItems[slot].save(registries));
-                }
+                storeStack(entry, TAG_DYE_ITEM, dyeItems[slot]);
             }
             if (data.overlay(slot) != null) {
                 entry.putString(TAG_OVERLAY, data.overlay(slot).getSerializedName());
-                if (!overlayItems[slot].isEmpty()) {
-                    entry.put(TAG_OVERLAY_ITEM, overlayItems[slot].save(registries));
-                }
+                storeStack(entry, TAG_OVERLAY_ITEM, overlayItems[slot]);
             }
             if (data.design(slot) != null) {
                 entry.putString(TAG_DESIGN, data.design(slot));
             }
-            if (!entry.isEmpty()) {
-                entry.putByte(TAG_SLOT, (byte) slot);
-                slots.add(entry);
-            }
+            entry.putByte(TAG_SLOT, (byte) slot);
         }
-        tag.put(TAG_COVERS, slots);
         if (data.isIlluminated()) {
-            tag.put(TAG_ILLUMINATOR, illuminatorDrop().save(registries));
+            storeStack(output, TAG_ILLUMINATOR, illuminatorDrop());
         }
-        if (owner != null) {
-            tag.putUUID(TAG_OWNER, owner);
-        }
+        output.storeNullable(TAG_OWNER, UUIDUtil.CODEC, owner);
         if (!design.isEmpty()) {
-            tag.putString(TAG_BLOCK_DESIGN, design);
+            output.putString(TAG_BLOCK_DESIGN, design);
         }
         if (blockData != 0) {
-            tag.putInt(TAG_DATA, blockData);
+            output.putInt(TAG_DATA, blockData);
         }
     }
 
+    /** Saves a stack unless it is empty, which the stack codec can't write. */
+    protected static void storeStack(ValueOutput output, String name, ItemStack stack) {
+        if (!stack.isEmpty()) {
+            output.store(name, ItemStack.CODEC, stack);
+        }
+    }
+
+    protected static ItemStack readStack(ValueInput input, String name) {
+        return input.read(name, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    }
+
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         CoverData loaded = CoverData.EMPTY;
         for (int slot = 0; slot < CoverData.SLOTS; ++slot) {
             dyeItems[slot] = ItemStack.EMPTY;
             overlayItems[slot] = ItemStack.EMPTY;
         }
 
-        ListTag slots = tag.getList(TAG_COVERS, Tag.TAG_COMPOUND);
-        for (int idx = 0; idx < slots.size(); ++idx) {
-            CompoundTag entry = slots.getCompound(idx);
-            int slot = entry.getByte(TAG_SLOT);
+        for (ValueInput entry : input.childrenListOrEmpty(TAG_COVERS)) {
+            int slot = entry.getByteOr(TAG_SLOT, (byte) -1);
             if (slot < 0 || slot >= CoverData.SLOTS) {
                 continue;
             }
-            if (entry.contains(TAG_STATE)) {
-                BlockState cover = NbtUtils.readBlockState(registries.lookupOrThrow(Registries.BLOCK),
-                        entry.getCompound(TAG_STATE));
-                if (!cover.isAir()) {
-                    loaded = loaded.withCover(slot, cover);
-                }
+            BlockState cover = entry.read(TAG_STATE, BlockState.CODEC).orElse(null);
+            if (cover != null && !cover.isAir()) {
+                loaded = loaded.withCover(slot, cover);
             }
-            if (entry.contains(TAG_DYE)) {
-                loaded = loaded.withDye(slot, DyeColor.byName(entry.getString(TAG_DYE), null));
-                dyeItems[slot] = ItemStack.parseOptional(registries, entry.getCompound(TAG_DYE_ITEM));
+            String dye = entry.getStringOr(TAG_DYE, "");
+            if (!dye.isEmpty()) {
+                loaded = loaded.withDye(slot, DyeColor.byName(dye, null));
+                dyeItems[slot] = readStack(entry, TAG_DYE_ITEM);
             }
-            if (entry.contains(TAG_OVERLAY)) {
-                loaded = loaded.withOverlay(slot, Overlay.byName(entry.getString(TAG_OVERLAY)));
-                overlayItems[slot] = ItemStack.parseOptional(registries, entry.getCompound(TAG_OVERLAY_ITEM));
+            String overlay = entry.getStringOr(TAG_OVERLAY, "");
+            if (!overlay.isEmpty()) {
+                loaded = loaded.withOverlay(slot, Overlay.byName(overlay));
+                overlayItems[slot] = readStack(entry, TAG_OVERLAY_ITEM);
             }
-            if (entry.contains(TAG_DESIGN) && ChiselDesigns.isValid(entry.getString(TAG_DESIGN))) {
-                loaded = loaded.withDesign(slot, entry.getString(TAG_DESIGN));
+            String slotDesign = entry.getStringOr(TAG_DESIGN, "");
+            if (ChiselDesigns.isValid(slotDesign)) {
+                loaded = loaded.withDesign(slot, slotDesign);
             }
         }
 
-        illuminatorItem = tag.contains(TAG_ILLUMINATOR)
-                ? ItemStack.parseOptional(registries, tag.getCompound(TAG_ILLUMINATOR))
-                : ItemStack.EMPTY;
+        illuminatorItem = readStack(input, TAG_ILLUMINATOR);
         data = loaded.withIlluminated(!illuminatorItem.isEmpty());
-        owner = tag.hasUUID(TAG_OWNER) ? tag.getUUID(TAG_OWNER) : null;
-        design = tag.getString(TAG_BLOCK_DESIGN);
-        blockData = tag.getInt(TAG_DATA);
+        owner = input.read(TAG_OWNER, UUIDUtil.CODEC).orElse(null);
+        design = input.getStringOr(TAG_BLOCK_DESIGN, "");
+        blockData = input.getIntOr(TAG_DATA, 0);
 
         // Client received new attributes: rebuild the chunk section so the model picks them up
-        if (level != null && level.isClientSide) {
+        if (level != null && level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
             if (getBlockState().getBlock() instanceof CoverableBlock block) {
                 block.onClientAttributesChanged(level, worldPosition, getBlockState());

@@ -1,0 +1,4 @@
+# Tries every modded block item as a cover and writes run/coverscan.tsv (see CoverScan), then quits.
+wait 100
+coverscan coverscan.tsv
+wait 20

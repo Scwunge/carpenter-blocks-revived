@@ -7,12 +7,8 @@
     "XYY"
   ],
   "key": {
-    "X": {
-      "tag": "c:rods/wooden"
-    },
-    "Y": {
-      "item": "carpentersblocks:carpenters_block"
-    }
+    "X": "#c:rods/wooden",
+    "Y": "carpentersblocks:carpenters_block"
   },
   "result": {
     "id": "carpentersblocks:carpenters_slope",

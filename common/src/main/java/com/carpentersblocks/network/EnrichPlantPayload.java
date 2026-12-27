@@ -30,7 +30,7 @@ public record EnrichPlantPayload(BlockPos pos) implements CustomPacketPayload {
 
     /** Server side, on the server thread. */
     public static void handle(EnrichPlantPayload payload, Player player) {
-        if (player.canInteractWithBlock(payload.pos, 1.0)
+        if (player.isWithinBlockInteractionRange(payload.pos, 1.0)
                 && player.level().getBlockState(payload.pos).getBlock() instanceof CarpentersFlowerPotBlock) {
             CarpentersFlowerPotBlock.enrich(player.level(), payload.pos, player);
         }

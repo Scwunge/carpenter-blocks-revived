@@ -3,6 +3,7 @@ package com.carpentersblocks.block.redstone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -84,11 +85,11 @@ public abstract class SidedRedstoneBlock extends SidedBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!movedByPiston && !state.is(newState.getBlock()) && output(state) > 0) {
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        if (!movedByPiston && output(state) > 0) {
             updatePower(level, pos, state);
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     /**

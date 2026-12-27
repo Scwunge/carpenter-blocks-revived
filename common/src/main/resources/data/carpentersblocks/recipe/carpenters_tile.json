@@ -6,12 +6,8 @@
     "YYY"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:terracotta"
-    },
-    "Y": {
-      "item": "carpentersblocks:carpenters_block"
-    }
+    "X": "minecraft:terracotta",
+    "Y": "carpentersblocks:carpenters_block"
   },
   "result": {
     "id": "carpentersblocks:carpenters_tile",

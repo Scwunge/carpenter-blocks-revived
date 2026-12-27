@@ -20,89 +20,133 @@ import com.carpentersblocks.block.coverable.Overlay;
 /**
  * Colors the re-textured quads of a coverable block.
  * <p>
- * Each quad's tint index packs what kind of color it wants (the cover's own tint, a dye, or an overlay's tint), the
- * attribute slot it came from, and for covers the cover's own tint index, so the color can be looked up here.
+ * One block color serves every coverable block, and each tint index stands for one color the block can show: a
+ * slot's cover tint (grass, leaves, water), its dye or its overlay's tint, a color the block works out itself
+ * ({@link #custom}), or a fixed color ({@link #color}). The loaders register {@link #INSTANCE} for every coverable
+ * block.
  */
 public final class CoverTint implements BlockColor {
 
-    public static final CoverTint INSTANCE = new CoverTint();
+    /** Tint indexes a cover's own model may use; vanilla blocks use at most two. */
+    private static final int COVER_TINTS = 3;
+    private static final int DYE = COVER_TINTS;
+    private static final int OVERLAY = COVER_TINTS + 1;
+    private static final int PER_SLOT = COVER_TINTS + 2;
 
-    private static final int KIND_COVER = 0;
-    private static final int KIND_DYE = 1;
-    private static final int KIND_OVERLAY = 2;
-    private static final int KIND_CUSTOM = 3;
+    /** Tint index {@code 0} is the one vanilla asks for when it colors a block's particles, so ours start at 1. */
+    private static final int FIRST = 1;
 
-    private static final int SLOT_SHIFT = 8;
-    private static final int KIND_SHIFT = 12;
-    private static final int TINT_MASK = (1 << SLOT_SHIFT) - 1;
-    private static final int SLOT_MASK = (1 << (KIND_SHIFT - SLOT_SHIFT)) - 1;
+    private static final int CUSTOM_BASE = FIRST + CoverData.SLOTS * PER_SLOT;
+    /** Tints a block can work out itself, {@code 0} to this, exclusive. */
+    public static final int CUSTOM_TINTS = 16;
+
+    private static final int COLOR_BASE = CUSTOM_BASE + CUSTOM_TINTS;
+    private static final int COLORS = 16;
+
+    /** A color a block works out itself, as the flower pot does for its soil and plant. */
+    @FunctionalInterface
+    public interface Custom {
+        int color(BlockState state, BlockAndTintGetter level, BlockPos pos, int tint);
+    }
 
     /** Colors of {@link #custom} quads, by block. */
-    private static final Map<Block, BlockColor> CUSTOM = new ConcurrentHashMap<>();
+    private static final Map<Block, Custom> CUSTOM = new ConcurrentHashMap<>();
+    /** Fixed colors handed out by {@link #color}, as opaque ARGB. */
+    private static final int[] PALETTE = new int[COLORS];
+    private static int paletteSize;
+
+    public static final CoverTint INSTANCE = new CoverTint();
 
     private CoverTint() {}
 
-    /** The cover's own tinting (grass, leaves, water) for one of its tint indexes. */
+    /** The cover's own tinting for one of its tint indexes, or no tint past the indexes covers may use. */
     public static int cover(int slot, int coverTintIndex) {
-        return encode(KIND_COVER, slot, coverTintIndex);
+        return coverTintIndex >= 0 && coverTintIndex < COVER_TINTS ? FIRST + slot * PER_SLOT + coverTintIndex : -1;
     }
 
     /** The dye color of a slot, which replaces the cover's tint. */
     public static int dye(int slot) {
-        return encode(KIND_DYE, slot, 0);
+        return FIRST + slot * PER_SLOT + DYE;
     }
 
     /** The tint of a slot's overlay block (grass and vines). */
     public static int overlay(int slot) {
-        return encode(KIND_OVERLAY, slot, 0);
+        return FIRST + slot * PER_SLOT + OVERLAY;
     }
 
-    /**
-     * A color the block works out itself (the soil and plant in a flower pot), from the color registered for it with
-     * {@link #registerCustom}, which gets {@code tint} (0 to 255) as its tint index.
-     */
+    /** A color the block works out itself with the {@link Custom} registered for it, given {@code tint}. */
     public static int custom(int tint) {
-        return encode(KIND_CUSTOM, CoverData.BASE, tint);
+        if (tint < 0 || tint >= CUSTOM_TINTS) {
+            throw new IllegalArgumentException("Custom tint out of range: " + tint);
+        }
+        return CUSTOM_BASE + tint;
     }
 
-    public static void registerCustom(Block block, BlockColor color) {
+    /** A fixed color (RGB), such as a safe light's. */
+    public static synchronized int color(int rgb) {
+        int argb = 0xFF000000 | rgb;
+        for (int i = 0; i < paletteSize; ++i) {
+            if (PALETTE[i] == argb) {
+                return COLOR_BASE + i;
+            }
+        }
+        if (paletteSize == COLORS) {
+            throw new IllegalStateException("Out of fixed tint colors");
+        }
+        PALETTE[paletteSize] = argb;
+        return COLOR_BASE + paletteSize++;
+    }
+
+    public static void registerCustom(Block block, Custom color) {
         CUSTOM.put(block, color);
     }
 
-    private static int encode(int kind, int slot, int tint) {
-        return (kind << KIND_SHIFT) | ((slot + 1) << SLOT_SHIFT) | (tint & TINT_MASK);
+    /** The color vanilla gives a block's quads with {@code tintIndex} in the world, or {@code -1} for none. */
+    public static int vanilla(BlockState state, int tintIndex, BlockAndTintGetter level, BlockPos pos) {
+        return Minecraft.getInstance().getBlockColors().getColor(state, level, pos, tintIndex);
     }
 
+    /**
+     * The color of a quad of a coverable block, by the tint index built here. Away from the world (items, the
+     * particles of a block gone) there is no color.
+     */
     @Override
     public int getColor(BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos, int tintIndex) {
-        int slot = ((tintIndex >> SLOT_SHIFT) & SLOT_MASK) - 1;
-        if (slot < 0 || slot >= CoverData.SLOTS || level == null || pos == null
-                || !(level.getBlockEntity(pos) instanceof CoverableBlockEntity blockEntity)) {
+        if (level == null || pos == null) {
+            return -1;
+        }
+        if (tintIndex == 0) {
+            // Particles take the color of the cover they show (see CoverModel#particleSource)
+            BlockState source = CoverModel.particleSource(level, pos);
+            return source == null ? -1 : vanilla(source, 0, level, pos);
+        }
+        int index = tintIndex - FIRST;
+        if (index < 0) {
+            return -1;
+        }
+        if (index >= COLOR_BASE - FIRST) {
+            int color = index - (COLOR_BASE - FIRST);
+            return color < COLORS ? PALETTE[color] : -1;
+        }
+        if (index >= CUSTOM_BASE - FIRST) {
+            Custom custom = CUSTOM.get(state.getBlock());
+            return custom == null ? -1 : custom.color(state, level, pos, index - (CUSTOM_BASE - FIRST));
+        }
+        int slot = index / PER_SLOT;
+        int which = index % PER_SLOT;
+        if (slot >= CoverData.SLOTS || !(level.getBlockEntity(pos) instanceof CoverableBlockEntity blockEntity)) {
             return -1;
         }
         CoverData data = blockEntity.getCoverData();
-
-        switch (tintIndex >> KIND_SHIFT) {
-            case KIND_DYE -> {
-                DyeColor dye = data.dye(slot);
-                return dye == null ? -1 : dye.getFireworkColor();
-            }
-            case KIND_CUSTOM -> {
-                BlockColor custom = CUSTOM.get(state.getBlock());
-                return custom == null ? -1 : custom.getColor(state, level, pos, tintIndex & TINT_MASK);
-            }
-            case KIND_OVERLAY -> {
-                Overlay overlay = data.overlay(slot);
-                return overlay == null ? -1
-                        : Minecraft.getInstance().getBlockColors()
-                                .getColor(overlay.block().defaultBlockState(), level, pos, 0);
-            }
-            default -> {
-                BlockState cover = data.cover(slot);
-                return cover == null ? -1
-                        : Minecraft.getInstance().getBlockColors()
-                                .getColor(cover, level, pos, tintIndex & TINT_MASK);
-            }
+        if (which < COVER_TINTS) {
+            BlockState cover = data.cover(slot);
+            return cover == null ? -1 : vanilla(cover, which, level, pos);
         }
+        if (which == DYE) {
+            DyeColor dye = data.dye(slot);
+            return dye == null ? -1 : 0xFF000000 | dye.getFireworkColor();
+        }
+        Overlay overlay = data.overlay(slot);
+        return overlay == null ? -1 : vanilla(overlay.block().defaultBlockState(), 0, level, pos);
     }
 }

@@ -1,0 +1,34 @@
+# Side covers seen through a glass base cover from the far side (forum report after 0.1.2)
+cmd function cbtest:setup
+wait 40
+cmd kill @e[type=marker,tag=cbo]
+cmd execute at @s run summon marker ~ ~ ~ {Tags:["cbo"]}
+cmd gamemode spectator @s
+cmd execute at @e[tag=cbo,limit=1] run fill ~20 ~-1 ~-4 ~34 ~-1 ~8 minecraft:smooth_stone
+cmd execute at @e[tag=cbo,limit=1] run fill ~20 ~ ~-4 ~34 ~6 ~8 minecraft:air
+# Glass blocks on pillars: diamond side covers on the bottom and north; one with plain stone base for comparison
+cmd execute at @e[tag=cbo,limit=1] run fill ~24 ~ ~2 ~24 ~1 ~2 minecraft:oak_fence
+cmd execute at @e[tag=cbo,limit=1] run fill ~27 ~ ~2 ~27 ~1 ~2 minecraft:oak_fence
+cmd execute at @e[tag=cbo,limit=1] run setblock ~24 ~2 ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"minecraft:glass"}},{Slot:0b,State:{Name:"minecraft:diamond_block"}},{Slot:2b,State:{Name:"minecraft:diamond_block"}}]}
+cmd execute at @e[tag=cbo,limit=1] run setblock ~27 ~2 ~2 carpentersblocks:carpenters_block[shape=full]{Covers:[{Slot:6b,State:{Name:"minecraft:glass"}},{Slot:0b,State:{Name:"minecraft:gold_block"}},{Slot:2b,State:{Name:"minecraft:gold_block"}}]}
+# Torches standing on a fence and a wall
+cmd execute at @e[tag=cbo,limit=1] run setblock ~30 ~ ~2 minecraft:oak_fence
+cmd execute at @e[tag=cbo,limit=1] run setblock ~31 ~ ~2 minecraft:cobblestone_wall
+cmd execute at @e[tag=cbo,limit=1] run setblock ~30 ~1 ~2 carpentersblocks:carpenters_torch[facing=up]
+cmd execute at @e[tag=cbo,limit=1] run setblock ~31 ~1 ~2 carpentersblocks:carpenters_torch[facing=up]
+wait 100
+# From the south, a little above: the north covers are seen from behind, through the glass
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~25.5 ~3.4 ~5.5 160 25
+wait 60
+shot gs_from_south
+# From above: the bottom covers are seen from behind, through the glass
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~25.9 ~4.8 ~3.6 150 60
+wait 60
+shot gs_from_above
+# Torches
+cmd execute at @e[tag=cbo,limit=1] run tp @s ~30.5 ~2 ~4.5 180 20
+wait 60
+shot gs_torches
+cmd gamemode creative @s
+cmd kill @e[type=marker,tag=cbo]
+wait 20

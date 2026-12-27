@@ -3,7 +3,7 @@ package com.carpentersblocks.registry;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -24,10 +24,10 @@ public final class BedContent {
 
     private BedContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableBed) {
             CARPENTERS_BED = ModContent.block(registrar, "carpenters_bed",
-                    factory.apply(CoverableBlock.baseProperties().strength(0.4F)), true);
+                    factory, CoverableBlock.baseProperties().strength(0.4F), true);
         }
     }
 }

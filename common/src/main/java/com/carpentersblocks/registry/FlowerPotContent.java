@@ -2,7 +2,7 @@ package com.carpentersblocks.registry;
 
 import java.util.function.BiConsumer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -20,14 +20,14 @@ public final class FlowerPotContent {
 
     private FlowerPotContent() {}
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         if (CBConfig.enableFlowerPot) {
             CARPENTERS_FLOWER_POT = ModContent.block(registrar, "carpenters_flower_pot",
-                    new CarpentersFlowerPotBlock(CoverableBlock.baseProperties().strength(0.5F)), true);
+                    CarpentersFlowerPotBlock::new, CoverableBlock.baseProperties().strength(0.5F), true);
         }
     }
 
-    public static void registerBlockEntities(BiConsumer<ResourceLocation, BlockEntityType<?>> registrar,
+    public static void registerBlockEntities(BiConsumer<Identifier, BlockEntityType<?>> registrar,
             ModContent.BlockEntityTypeFactory factory) {
         if (CARPENTERS_FLOWER_POT != null) {
             FLOWER_POT_BLOCK_ENTITY = factory.create(FlowerPotBlockEntity::new, CARPENTERS_FLOWER_POT);

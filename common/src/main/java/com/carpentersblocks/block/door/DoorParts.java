@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.carpentersblocks.block.barrier.Box;
 
@@ -16,7 +16,7 @@ import com.carpentersblocks.block.barrier.Box;
 public record DoorParts(List<Box> frame, List<Box> iron, List<Pane> panes) {
 
     /** A flat pane drawn from both sides, as the original's {@code renderPane}; {@code plane} has no thickness. */
-    public record Pane(ResourceLocation texture, Box plane, Direction normal) {}
+    public record Pane(Identifier texture, Box plane, Direction normal) {}
 
     public static DoorParts empty() {
         return new DoorParts(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
@@ -25,7 +25,7 @@ public record DoorParts(List<Box> frame, List<Box> iron, List<Pane> panes) {
     /**
      * A full-size pane 1.5 pixels in from the {@code side} face, as the original's hinged {@code paneBounds}.
      */
-    public static Pane pane(ResourceLocation texture, Direction side) {
+    public static Pane pane(Identifier texture, Direction side) {
         double at = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 14.5 : 1.5;
         Box plane = switch (side.getAxis()) {
             case X -> new Box(at, 0, 0, at, 16, 16);

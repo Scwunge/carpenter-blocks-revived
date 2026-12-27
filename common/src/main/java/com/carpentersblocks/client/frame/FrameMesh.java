@@ -6,12 +6,10 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -32,20 +30,11 @@ public final class FrameMesh {
     public record Sloped(boolean positive, Direction side, boolean wedge) {}
 
     /**
-     * A frame quad and, for sloped quads, how covers texture it. Fixed quads keep their own texture under covers;
-     * translucent ones (panes, with {@code enableAlphaPanes}) draw in the translucent layer; emissive ones (the
-     * safe's lit lights) draw at full brightness, unshaded.
+     * A frame quad and, for sloped quads, how covers texture it. Fixed quads keep their own texture, layer and light
+     * under covers.
      */
-    public record Quad(BakedQuad quad, @Nullable Sloped sloped, boolean fixed, boolean translucent, boolean emissive) {
-        public Quad(BakedQuad quad, @Nullable Sloped sloped, boolean fixed, boolean translucent) {
-            this(quad, sloped, fixed, translucent, false);
-        }
-
-        public Quad(BakedQuad quad, @Nullable Sloped sloped, boolean fixed) {
-            this(quad, sloped, fixed, false);
-        }
-
-        public Quad(BakedQuad quad, @Nullable Sloped sloped) {
+    public record Quad(LayeredQuad quad, @Nullable Sloped sloped, boolean fixed) {
+        public Quad(LayeredQuad quad, @Nullable Sloped sloped) {
             this(quad, sloped, false);
         }
     }
@@ -55,8 +44,6 @@ public final class FrameMesh {
     private final List<Quad> unculled = new ArrayList<>();
     private final Map<Direction, List<Quad>> culled = new EnumMap<>(Direction.class);
     private final float raise;
-    private boolean hasFixed;
-    private boolean hasTranslucent;
 
     public FrameMesh() {
         this(0);
@@ -89,39 +76,26 @@ public final class FrameMesh {
     }
 
     /** Adds a ready-made, unculled quad that covers never re-texture, such as a lever handle or an inlay. */
-    public FrameMesh fixed(BakedQuad quad) {
+    public FrameMesh fixed(LayeredQuad quad) {
         unculled.add(new Quad(quad, null, true));
-        hasFixed = true;
         return this;
     }
 
     /** Adds a fixed quad drawn in the translucent layer, such as a pane when panes are see-through. */
-    public FrameMesh fixedTranslucent(BakedQuad quad) {
-        unculled.add(new Quad(quad, null, true, true));
-        hasTranslucent = true;
+    public FrameMesh fixedTranslucent(LayeredQuad quad) {
+        unculled.add(new Quad(Quads.withLayer(quad, ChunkSectionLayer.TRANSLUCENT), null, true));
         return this;
     }
 
     /** Adds a fixed quad that glows: full brightness, no shading, as the original's lit safe lights. */
-    public FrameMesh fixedEmissive(BakedQuad quad) {
-        unculled.add(new Quad(FixedQuads.emissive(quad), null, true, false, true));
-        hasFixed = true;
+    public FrameMesh fixedEmissive(LayeredQuad quad) {
+        unculled.add(new Quad(Quads.emissive(quad), null, true));
         return this;
-    }
-
-    /** True when the mesh has fixed quads, which draw in the frame's layer whatever the covers are. */
-    public boolean hasFixed() {
-        return hasFixed;
-    }
-
-    /** True when the mesh has fixed quads in the translucent layer. */
-    public boolean hasTranslucent() {
-        return hasTranslucent;
     }
 
     /** A cuboid, coordinates 0 to 1. Faces on the block boundary are culled against it; zero-area faces are skipped. */
     public FrameMesh box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ,
-            ResourceLocation sprite) {
+            Identifier sprite) {
         Vector3f[] c = new Vector3f[8];
         for (int i = 0; i < 8; ++i) {
             c[i] = new Vector3f((i & 1) == 0 ? minX : maxX, (i & 2) == 0 ? minY : maxY, (i & 4) == 0 ? minZ : maxZ);
@@ -147,15 +121,15 @@ public final class FrameMesh {
      * a quad with a repeated vertex). Axis-aligned polygons get that direction, and are culled when they lie on the
      * block boundary; sloped ones get {@code UP} or {@code DOWN} by their normal, or the side for vertical ones.
      */
-    public FrameMesh polygon(List<Vector3f> vertices, ResourceLocation sprite, @Nullable Sloped sloped) {
+    public FrameMesh polygon(List<Vector3f> vertices, Identifier sprite, @Nullable Sloped sloped) {
         return polygon(vertices, sprite, sloped, null);
     }
 
     /**
-     * As {@link #polygon(List, ResourceLocation, Sloped)}, with the UVs of a sloped polygon projected onto
+     * As {@link #polygon(List, Identifier, Sloped)}, with the UVs of a sloped polygon projected onto
      * {@code uvFace} instead of the nearest side's, as for the Collapsible Block's gently sloped top.
      */
-    public FrameMesh polygon(List<Vector3f> vertices, ResourceLocation sprite, @Nullable Sloped sloped,
+    public FrameMesh polygon(List<Vector3f> vertices, Identifier sprite, @Nullable Sloped sloped,
             @Nullable Direction uvFace) {
         if (vertices.size() < 3) {
             return this;
@@ -181,9 +155,9 @@ public final class FrameMesh {
         } else if (Math.abs(normal.y) > EPSILON) {
             face = normal.y > 0 ? Direction.UP : Direction.DOWN;
         } else {
-            face = sloped != null ? sloped.side() : Direction.getNearest(normal.x, 0, normal.z);
+            face = sloped != null ? sloped.side() : Direction.getApproximateNearest(normal.x, 0, normal.z);
         }
-        Direction projection = axis != null ? axis : Direction.getNearest(normal.x, 0, normal.z);
+        Direction projection = axis != null ? axis : Direction.getApproximateNearest(normal.x, 0, normal.z);
         if (axis == null && Math.abs(normal.x) == Math.abs(normal.z)) {
             projection = normal.z < 0 ? Direction.NORTH : Direction.SOUTH;
         }
@@ -194,8 +168,7 @@ public final class FrameMesh {
             projection = uvFace;
         }
 
-        TextureAtlasSprite atlasSprite = Minecraft.getInstance().getModelManager()
-                .getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(sprite);
+        TextureAtlasSprite atlasSprite = Quads.sprite(sprite);
         List<Quad> target = cullFace == null ? unculled : culled.computeIfAbsent(cullFace, d -> new ArrayList<>());
         for (int start = 1; start < vertices.size() - 1; start += 2) {
             Vector3f a = vertices.get(0);
@@ -208,29 +181,19 @@ public final class FrameMesh {
         return this;
     }
 
-    private static BakedQuad bake(Vector3f[] corners, Vector3f normal, Direction face, Direction projection,
+    private static LayeredQuad bake(Vector3f[] corners, Vector3f normal, Direction face, Direction projection,
             TextureAtlasSprite sprite, float raise) {
-        int[] data = new int[32];
-        int packedNormal = (((byte) Math.round(normal.x * 127)) & 0xFF)
-                | ((((byte) Math.round(normal.y * 127)) & 0xFF) << 8)
-                | ((((byte) Math.round(normal.z * 127)) & 0xFF) << 16);
+        Vector3f[] raised = new Vector3f[4];
+        float[][] uv = new float[4][];
         for (int i = 0; i < 4; ++i) {
-            Vector3f p = corners[i];
-            float[] uv = project(p, projection);
-            int offset = i * 8;
-            data[offset] = Float.floatToRawIntBits(p.x);
-            data[offset + 1] = Float.floatToRawIntBits(p.y + raise);
-            data[offset + 2] = Float.floatToRawIntBits(p.z);
-            data[offset + 3] = -1;
-            data[offset + 4] = Float.floatToRawIntBits(sprite.getU0() + (sprite.getU1() - sprite.getU0()) * uv[0]);
-            data[offset + 5] = Float.floatToRawIntBits(sprite.getV0() + (sprite.getV1() - sprite.getV0()) * uv[1]);
-            data[offset + 7] = packedNormal;
+            raised[i] = new Vector3f(corners[i].x, corners[i].y + raise, corners[i].z);
+            uv[i] = project(corners[i], projection);
         }
-        return new BakedQuad(data, -1, face, sprite, true);
+        return Quads.bake(raised, uv, face, Quads.material(sprite));
     }
 
     /** UV (0 to 1) of a point projected onto a face, matching vanilla's automatic UVs for a full-block element. */
-    static float[] project(Vector3f p, Direction face) {
+    public static float[] project(Vector3f p, Direction face) {
         return switch (face) {
             case DOWN -> new float[] { p.x, 1 - p.z };
             case UP -> new float[] { p.x, p.z };

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.carpentersblocks.CarpentersBlocks;
 import com.carpentersblocks.block.barrier.Box;
@@ -16,8 +16,8 @@ import com.carpentersblocks.block.barrier.Box;
  */
 public final class GarageDoorGeometry {
 
-    private static final ResourceLocation GLASS_TOP = CarpentersBlocks.id("block/garage_door/glass_top");
-    private static final ResourceLocation GLASS = CarpentersBlocks.id("block/garage_door/glass");
+    private static final Identifier GLASS_TOP = CarpentersBlocks.id("block/garage_door/glass_top");
+    private static final Identifier GLASS = CarpentersBlocks.id("block/garage_door/glass");
 
     private GarageDoorGeometry() {}
 
@@ -36,7 +36,7 @@ public final class GarageDoorGeometry {
             Direction facing) {
         List<Box> frame = new ArrayList<>();
         List<Box> iron = new ArrayList<>();
-        ResourceLocation pane = null;
+        Identifier pane = null;
         switch (type) {
             case DEFAULT -> {
                 if (open) {
@@ -105,7 +105,7 @@ public final class GarageDoorGeometry {
     }
 
     /** Rails with the glass top pane; returns the pane's texture. */
-    private static ResourceLocation panelsGlassTop(List<Box> frame) {
+    private static Identifier panelsGlassTop(List<Box> frame) {
         frame.add(new Box(0, 0, 2, 2, 16, 4));
         frame.add(new Box(2, 14, 2, 14, 16, 4));
         frame.add(new Box(2, 7, 2, 14, 9, 4));
